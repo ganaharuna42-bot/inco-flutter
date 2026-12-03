@@ -10,6 +10,7 @@ const Color panel = Color(0xFF101A2C);
 const Color blue = Color(0xFF1678DB);
 const Color white = Color(0xFFEDF3FF);
 const Color muted = Color(0xFF9EB0C9);
+const Color border = Color(0xFF263B5C);
 
 class IncoApp extends StatelessWidget {
   const IncoApp({super.key});
@@ -28,268 +29,549 @@ class IncoApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const WelcomePage(),
+      home: const IncoHome(),
     );
   }
 }
 
-class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+class IncoHome extends StatefulWidget {
+  const IncoHome({super.key});
 
   @override
-  State<WelcomePage> createState() => _WelcomePageState();
+  State<IncoHome> createState() => _IncoHomeState();
 }
 
-class _WelcomePageState extends State<WelcomePage> {
-  bool isLogin = true;
-  bool obscurePassword = true;
+class _IncoHomeState extends State<IncoHome> {
+  int currentTab = 0;
 
-  final nameController = TextEditingController();
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
+  final List<Map<String, dynamic>> posts = [
+    {
+      'name': 'INCO World',
+      'username': '@incoworld',
+      'time': '2 hours ago',
+      'content': 'Welcome to INCO! Browse, connect and discover. '
+          'A new community experience starts here.',
+      'likes': 128,
+      'comments': 24,
+      'liked': false,
+      'saved': false,
+      'symbol': '🌍',
+    },
+    {
+      'name': 'Daily Inspiration',
+      'username': '@dailyinspiration',
+      'time': '4 hours ago',
+      'content': 'Every big achievement starts with one small step. '
+          'Keep learning, keep building and never stop growing.',
+      'likes': 86,
+      'comments': 12,
+      'liked': false,
+      'saved': false,
+      'symbol': '✨',
+    },
+    {
+      'name': 'Tech Community',
+      'username': '@techcommunity',
+      'time': 'Yesterday',
+      'content': 'Technology gives us new ways to learn, create '
+          'and share ideas with the world.',
+      'likes': 53,
+      'comments': 8,
+      'liked': false,
+      'saved': false,
+      'symbol': '💻',
+    },
+  ];
 
-  @override
-  void dispose() {
-    nameController.dispose();
-    emailController.dispose();
-    passwordController.dispose();
-    super.dispose();
-  }
+  final List<String> tabs = [
+    'Home',
+    'Community',
+    'Trending',
+    'Daily',
+    'Messages',
+    'Profile',
+  ];
 
-  void showMessage(String message) {
+  void message(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(text)),
     );
   }
 
-  Widget inputField({
-    required String hint,
-    required IconData icon,
-    required TextEditingController controller,
-    bool password = false,
-  }) {
-    return TextField(
-      controller: controller,
-      obscureText: password && obscurePassword,
-      style: const TextStyle(color: white),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: muted),
-        prefixIcon: Icon(icon, color: muted),
-        suffixIcon: password
-            ? IconButton(
-                icon: Icon(
-                  obscurePassword
-                      ? Icons.visibility_off
-                      : Icons.visibility,
-                  color: muted,
+  void createPost() {
+    final controller = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: panel,
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Create a post',
+                style: TextStyle(
+                  color: white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                style: const TextStyle(color: white),
+                decoration: InputDecoration(
+                  hintText: "What's happening?",
+                  hintStyle: const TextStyle(color: muted),
+                  filled: true,
+                  fillColor: bg,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => message(
+                  'Photo and video upload will be connected later.',
+                ),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Photo / Video'),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: blue,
+                  foregroundColor: white,
                 ),
                 onPressed: () {
+                  if (controller.text.trim().isEmpty) return;
+
                   setState(() {
-                    obscurePassword = !obscurePassword;
+                    posts.insert(0, {
+                      'name': 'INCO User',
+                      'username': '@newuser',
+                      'time': 'Just now',
+                      'content': controller.text.trim(),
+                      'likes': 0,
+                      'comments': 0,
+                      'liked': false,
+                      'saved': false,
+                      'symbol': '👤',
+                    });
+                  });
+
+                  Navigator.pop(context);
+                  message('Post added to your local feed!');
+                },
+                child: const Text('Publish Post'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget header() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: panel,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: blue),
+            ),
+            child: const Center(
+              child: Text('🛡️', style: TextStyle(fontSize: 23)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Text(
+            'INCO',
+            style: TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+              color: white,
+            ),
+          ),
+          const Spacer(),
+          IconButton(
+            onPressed: () => message('Notifications will be connected later.'),
+            icon: const Icon(Icons.notifications_none, color: white),
+          ),
+          IconButton(
+            onPressed: () => message('Search is coming soon.'),
+            icon: const Icon(Icons.search, color: white),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget stories() {
+    final people = [
+      ['Your Story', '➕'],
+      ['INCO', '🛡️'],
+      ['Creator', '🎨'],
+      ['News', '📰'],
+      ['Tech', '💻'],
+      ['World', '🌍'],
+    ];
+
+    return SizedBox(
+      height: 105,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: people.map((person) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            child: Column(
+              children: [
+                Container(
+                  width: 61,
+                  height: 61,
+                  decoration: BoxDecoration(
+                    color: panel,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: blue, width: 2),
+                  ),
+                  child: Center(
+                    child: Text(
+                      person[1],
+                      style: const TextStyle(fontSize: 25),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  person[0],
+                  style: const TextStyle(fontSize: 11, color: muted),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget postCard(int index) {
+    final post = posts[index];
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 7, 12, 12),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: panel,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: const Color(0xFF263B5C),
+                child: Text(
+                  post['symbol'],
+                  style: const TextStyle(fontSize: 20),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      post['name'],
+                      style: const TextStyle(
+                        color: white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      '${post['username']} · ${post['time']}',
+                      style: const TextStyle(
+                        color: muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => message('More post options coming soon.'),
+                icon: const Icon(Icons.more_horiz, color: muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            post['content'],
+            style: const TextStyle(
+              color: white,
+              fontSize: 15,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 17),
+          const Divider(color: border),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    post['liked'] = !post['liked'];
+                    post['likes'] += post['liked'] ? 1 : -1;
                   });
                 },
-              )
-            : null,
-        filled: true,
-        fillColor: panel,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF263B5C)),
+                icon: Icon(
+                  post['liked']
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+                  color: post['liked'] ? Colors.redAccent : muted,
+                ),
+                label: Text(
+                  '${post['likes']}',
+                  style: const TextStyle(color: muted),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  message('Comments will be connected to Supabase later.');
+                },
+                icon: const Icon(Icons.chat_bubble_outline, color: muted),
+                label: Text(
+                  '${post['comments']}',
+                  style: const TextStyle(color: muted),
+                ),
+              ),
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    post['saved'] = !post['saved'];
+                  });
+                  message(
+                    post['saved'] ? 'Post saved!' : 'Post unsaved.',
+                  );
+                },
+                icon: Icon(
+                  post['saved'] ? Icons.bookmark : Icons.bookmark_border,
+                  color: post['saved'] ? blue : muted,
+                ),
+              ),
+              IconButton(
+                onPressed: () => message('Share feature coming soon.'),
+                icon: const Icon(Icons.share_outlined, color: muted),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget homeFeed() {
+    return ListView(
+      children: [
+        header(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Discover your world',
+                  style: TextStyle(
+                    color: white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: createPost,
+                icon: const Icon(Icons.add_circle, color: blue, size: 32),
+              ),
+            ],
+          ),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF263B5C)),
+        stories(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 5),
+          child: Row(
+            children: [
+              const Text(
+                'Latest Posts',
+                style: TextStyle(
+                  color: white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(() => currentTab = 1),
+                child: const Text('Community'),
+              ),
+            ],
+          ),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: blue, width: 1.5),
+        for (int i = 0; i < posts.length; i++) postCard(i),
+      ],
+    );
+  }
+
+  Widget simplePage(
+    String title,
+    String description,
+    IconData icon,
+  ) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(25),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: blue, size: 65),
+            const SizedBox(height: 18),
+            Text(
+              title,
+              style: const TextStyle(
+                color: white,
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted, height: 1.5),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  void submit() {
-    if (!isLogin && nameController.text.trim().isEmpty) {
-      showMessage('Please enter your username.');
-      return;
+  Widget currentPage() {
+    switch (currentTab) {
+      case 0:
+        return homeFeed();
+      case 1:
+        return ListView(
+          children: [
+            header(),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Community',
+                style: TextStyle(
+                  color: white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            for (int i = 0; i < posts.length; i++) postCard(i),
+          ],
+        );
+      case 2:
+        return simplePage(
+          'Trending',
+          'Discover popular conversations and posts. Trending content will be connected later.',
+          Icons.trending_up,
+        );
+      case 3:
+        return simplePage(
+          'Daily',
+          'Your daily news, tips, questions and challenges will appear here.',
+          Icons.wb_sunny_outlined,
+        );
+      case 4:
+        return simplePage(
+          'Messages',
+          'Your private conversations will appear here.',
+          Icons.chat_bubble_outline,
+        );
+      default:
+        return simplePage(
+          'Your Profile',
+          'Your INCO profile, posts, followers and settings will appear here.',
+          Icons.person_outline,
+        );
     }
-
-    if (emailController.text.trim().isEmpty ||
-        passwordController.text.isEmpty) {
-      showMessage('Please enter your email and password.');
-      return;
-    }
-
-    showMessage(
-      'INCO screen is ready. Secure account connection comes next.',
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 24),
-                  Center(
-                    child: Container(
-                      width: 78,
-                      height: 78,
-                      decoration: BoxDecoration(
-                        color: panel,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: blue, width: 1.5),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          '🛡️',
-                          style: TextStyle(fontSize: 38),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'INCO',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 3,
-                      color: white,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Your browser and community in one place.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: muted, fontSize: 14),
-                  ),
-                  const SizedBox(height: 38),
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: panel,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFF263B5C)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          isLogin ? 'Welcome back' : 'Create your account',
-                          style: const TextStyle(
-                            color: white,
-                            fontSize: 23,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          isLogin
-                              ? 'Sign in to continue to INCO.'
-                              : 'Join the INCO community.',
-                          style: const TextStyle(color: muted),
-                        ),
-                        const SizedBox(height: 24),
-                        if (!isLogin) ...[
-                          inputField(
-                            hint: 'Username',
-                            icon: Icons.person_outline,
-                            controller: nameController,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        inputField(
-                          hint: 'Email address',
-                          icon: Icons.email_outlined,
-                          controller: emailController,
-                        ),
-                        const SizedBox(height: 16),
-                        inputField(
-                          hint: 'Password',
-                          icon: Icons.lock_outline,
-                          controller: passwordController,
-                          password: true,
-                        ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          height: 52,
-                          child: ElevatedButton(
-                            onPressed: submit,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: blue,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: Text(
-                              isLogin ? 'Sign In' : 'Create Account',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                isLogin
-                                    ? "Don't have an account?"
-                                    : 'Already have an account?',
-                                style: const TextStyle(color: muted),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  isLogin = !isLogin;
-                                  obscurePassword = true;
-                                });
-                              },
-                              child: Text(
-                                isLogin ? 'Sign Up' : 'Sign In',
-                                style: const TextStyle(
-                                  color: blue,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  const Text(
-                    'Browse • Connect • Discover',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: muted,
-                      letterSpacing: 1,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+      body: SafeArea(child: currentPage()),
+      floatingActionButton: currentTab == 0 || currentTab == 1
+          ? FloatingActionButton(
+              backgroundColor: blue,
+              foregroundColor: white,
+              onPressed: createPost,
+              child: const Icon(Icons.add),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: panel,
+        indicatorColor: blue.withValues(alpha: 0.25),
+        selectedIndex: currentTab,
+        onDestinationSelected: (index) {
+          setState(() => currentTab = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
           ),
-        ),
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups),
+            label: 'Community',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.trending_up),
+            label: 'Trending',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.wb_sunny_outlined),
+            label: 'Daily',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'Profile',
+          ),
+        ],
       ),
     );
   }
 }
+
 
