@@ -61,7 +61,7 @@ class IncoApp extends StatelessWidget {
       home: IncoHome(
         userName: 'INCO Tester',
         userEmail: '',
-        onSignOut: () {},
+        onSignOut: () async {},
       ),
     );
   }
