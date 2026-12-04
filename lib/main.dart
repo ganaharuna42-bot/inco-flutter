@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const Color incoBg = Color(0xFF080D18);
 const Color incoPanel = Color(0xFF101A2C);
@@ -8,37 +8,27 @@ const Color incoWhite = Color(0xFFEDF3FF);
 const Color incoMuted = Color(0xFF9EB0C9);
 const Color incoBorder = Color(0xFF263B5C);
 
-void main() {
+const String supabaseUrl =
+    'https://zvrbkmvoyofnasqssnhu.supabase.co';
+
+const String supabaseKey =
+    'sb_publishable_GgUFgvk2DLQx_w2Jzbbkpw_kcix85oQ';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabaseKey,
+  );
+
   runApp(const IncoApp());
 }
 
-class IncoApp extends StatefulWidget {
+final supabase = Supabase.instance.client;
+
+class IncoApp extends StatelessWidget {
   const IncoApp({super.key});
-
-  @override
-  State<IncoApp> createState() => _IncoAppState();
-}
-
-class _IncoAppState extends State<IncoApp> {
-  bool signedIn = false;
-  String userName = 'INCO User';
-  String userEmail = '';
-
-  void signIn(String name, String email) {
-    setState(() {
-      signedIn = true;
-      userName = name;
-      userEmail = email;
-    });
-  }
-
-  void signOut() {
-    setState(() {
-      signedIn = false;
-      userName = 'INCO User';
-      userEmail = '';
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,13 +49,31 @@ class _IncoAppState extends State<IncoApp> {
           elevation: 0,
         ),
       ),
-      home: signedIn
-          ? IncoHome(
-              userName: userName,
-              userEmail: userEmail,
-              onSignOut: signOut,
-            )
-          : WelcomePage(onSignIn: signIn),
+      home: StreamBuilder<AuthState>(
+        stream: supabase.auth.onAuthStateChange,
+        builder: (context, snapshot) {
+          final session = supabase.auth.currentSession;
+
+          if (session == null) {
+            return const WelcomePage();
+          }
+
+          final user = session.user;
+
+          final name =
+              user.userMetadata?['full_name']?.toString() ??
+              user.email?.split('@').first ??
+              'INCO User';
+
+          return IncoHome(
+            userName: name,
+            userEmail: user.email ?? '',
+            onSignOut: () async {
+              await supabase.auth.signOut();
+            },
+          );
+        },
+      ),
     );
   }
 }
