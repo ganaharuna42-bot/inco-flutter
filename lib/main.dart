@@ -78,7 +78,7 @@ class IncoApp extends StatelessWidget {
   }
 }
 
-// WELCOME AND DEMO LOGIN
+// WELCOME AND  LOGIN
 
 
 class WelcomePage extends StatefulWidget {
