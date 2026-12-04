@@ -1,8 +1,8 @@
 
-
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 
 const String supabaseUrl =
     'https://zvrbkmvoyofnasqssnhu.supabase.co';
@@ -17,6 +17,8 @@ const Color incoWhite = Color(0xFFEDF3FF);
 const Color incoMuted = Color(0xFF9EB0C9);
 const Color incoBorder = Color(0xFF263B5C);
 
+const int maxMediaSize = 30 * 1024 * 1024;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -29,6 +31,7 @@ Future<void> main() async {
 }
 
 final supabase = Supabase.instance.client;
+
 class IncoRemoteConfig {
   final Map<String, dynamic> features;
   final String announcement;
@@ -65,6 +68,7 @@ class IncoRemoteConfig {
 
   bool isEnabled(String key) => features[key] != false;
 }
+
 class IncoApp extends StatelessWidget {
   const IncoApp({super.key});
 
@@ -236,7 +240,6 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-
                   if (!isLogin) ...[
                     _field(
                       controller: nameController,
@@ -245,7 +248,6 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                     const SizedBox(height: 14),
                   ],
-
                   _field(
                     controller: emailController,
                     label: 'Email address',
@@ -253,7 +255,6 @@ class _WelcomePageState extends State<WelcomePage> {
                     keyboardType: TextInputType.emailAddress,
                   ),
                   const SizedBox(height: 14),
-
                   TextField(
                     controller: passwordController,
                     obscureText: hidePassword,
@@ -279,7 +280,6 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                   ),
                   const SizedBox(height: 22),
-
                   SizedBox(
                     height: 52,
                     child: FilledButton(
@@ -305,9 +305,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     onPressed: isLoading
                         ? null
                         : () {
-                            setState(() {
-                              isLogin = !isLogin;
-                            });
+                            setState(() => isLogin = !isLogin);
                           },
                     child: Text(
                       isLogin
@@ -359,6 +357,7 @@ class IncoShell extends StatefulWidget {
 class _IncoShellState extends State<IncoShell> {
   int selectedIndex = 0;
   bool loadingConfig = true;
+  int feedRefreshKey = 0;
 
   IncoRemoteConfig config = const IncoRemoteConfig();
 
@@ -395,13 +394,37 @@ class _IncoShellState extends State<IncoShell> {
     await supabase.auth.signOut();
   }
 
+  Future<void> openCreatePost() async {
+    final published = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: incoPanel,
+      builder: (context) => CreatePostSheet(user: widget.user),
+    );
+
+    if (published == true && mounted) {
+      setState(() => feedRefreshKey++);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your post has been published!')),
+      );
+    }
+  }
+
   Widget pageFor(String key) {
     switch (key) {
       case 'home':
-        return FeedPage(title: 'Home', user: widget.user);
+        return FeedPage(
+          key: ValueKey('home_$feedRefreshKey'),
+          title: 'Home',
+          user: widget.user,
+        );
 
       case 'community':
-        return FeedPage(title: 'Community', user: widget.user);
+        return FeedPage(
+          key: ValueKey('community_$feedRefreshKey'),
+          title: 'Community',
+          user: widget.user,
+        );
 
       case 'daily':
         return const SimplePage(
@@ -440,34 +463,29 @@ class _IncoShellState extends State<IncoShell> {
           selectedIcon: Icon(Icons.home),
           label: 'Home',
         );
-
       case 'community':
         return const NavigationDestination(
           icon: Icon(Icons.groups_outlined),
           selectedIcon: Icon(Icons.groups),
           label: 'Community',
         );
-
       case 'daily':
         return const NavigationDestination(
           icon: Icon(Icons.wb_sunny_outlined),
           label: 'Daily',
         );
-
       case 'messages':
         return const NavigationDestination(
           icon: Icon(Icons.chat_outlined),
           selectedIcon: Icon(Icons.chat),
           label: 'Messages',
         );
-
       case 'profile':
         return const NavigationDestination(
           icon: Icon(Icons.person_outline),
           selectedIcon: Icon(Icons.person),
           label: 'Profile',
         );
-
       default:
         return const NavigationDestination(
           icon: Icon(Icons.home_outlined),
@@ -486,13 +504,8 @@ class _IncoShellState extends State<IncoShell> {
       'profile',
     ].where((key) => config.isEnabled(key)).toList();
 
-    if (availableTabs.isEmpty) {
-      availableTabs.add('home');
-    }
-
-    if (selectedIndex >= availableTabs.length) {
-      selectedIndex = 0;
-    }
+    if (availableTabs.isEmpty) availableTabs.add('home');
+    if (selectedIndex >= availableTabs.length) selectedIndex = 0;
 
     final announcement = config.announcement.trim();
 
@@ -510,6 +523,11 @@ class _IncoShellState extends State<IncoShell> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Create a post',
+            onPressed: openCreatePost,
+            icon: const Icon(Icons.add_box_outlined),
+          ),
+          IconButton(
             tooltip: 'Refresh INCO settings',
             onPressed: loadingConfig ? null : loadRemoteConfig,
             icon: loadingConfig
@@ -521,6 +539,12 @@ class _IncoShellState extends State<IncoShell> {
                 : const Icon(Icons.refresh),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: openCreatePost,
+        backgroundColor: incoBlue,
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.add),
       ),
       body: Column(
         children: [
@@ -538,10 +562,7 @@ class _IncoShellState extends State<IncoShell> {
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.campaign_outlined,
-                    color: incoBlue,
-                  ),
+                  const Icon(Icons.campaign_outlined, color: incoBlue),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -552,7 +573,6 @@ class _IncoShellState extends State<IncoShell> {
                 ],
               ),
             ),
-
           Expanded(
             child: IndexedStack(
               index: selectedIndex,
@@ -569,6 +589,301 @@ class _IncoShellState extends State<IncoShell> {
         backgroundColor: incoPanel,
         indicatorColor: incoBlue.withValues(alpha: 0.22),
         destinations: availableTabs.map(destinationFor).toList(),
+      ),
+    );
+  }
+}
+
+class CreatePostSheet extends StatefulWidget {
+  final User user;
+
+  const CreatePostSheet({super.key, required this.user});
+
+  @override
+  State<CreatePostSheet> createState() => _CreatePostSheetState();
+}
+
+class _CreatePostSheetState extends State<CreatePostSheet> {
+  final TextEditingController contentController = TextEditingController();
+  final ImagePicker picker = ImagePicker();
+
+  XFile? selectedFile;
+  String? mediaType;
+  bool uploading = false;
+
+  @override
+  void dispose() {
+    contentController.dispose();
+    super.dispose();
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> chooseImage() async {
+    try {
+      final file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 90,
+      );
+
+      if (file != null && mounted) {
+        setState(() {
+          selectedFile = file;
+          mediaType = 'image';
+        });
+      }
+    } catch (error) {
+      showMessage('Could not select image: $error');
+    }
+  }
+
+  Future<void> chooseVideo() async {
+    try {
+      final file = await picker.pickVideo(
+        source: ImageSource.gallery,
+      );
+
+      if (file != null && mounted) {
+        setState(() {
+          selectedFile = file;
+          mediaType = 'video';
+        });
+      }
+    } catch (error) {
+      showMessage('Could not select video: $error');
+    }
+  }
+
+  String contentTypeFor(String filename, String type) {
+    final extension = filename.split('.').last.toLowerCase();
+
+    if (type == 'image') {
+      switch (extension) {
+        case 'png':
+          return 'image/png';
+        case 'webp':
+          return 'image/webp';
+        case 'gif':
+          return 'image/gif';
+        case 'heic':
+          return 'image/heic';
+        default:
+          return 'image/jpeg';
+      }
+    }
+
+    switch (extension) {
+      case 'mov':
+        return 'video/quicktime';
+      case 'webm':
+        return 'video/webm';
+      case 'm4v':
+        return 'video/x-m4v';
+      default:
+        return 'video/mp4';
+    }
+  }
+
+  Future<void> publishPost() async {
+    final text = contentController.text.trim();
+
+    if (text.isEmpty && selectedFile == null) {
+      showMessage('Write something or choose a photo/video first.');
+      return;
+    }
+
+    setState(() => uploading = true);
+
+    try {
+      String? mediaUrl;
+
+      if (selectedFile != null && mediaType != null) {
+        final fileSize = await selectedFile!.length();
+
+        if (fileSize > maxMediaSize) {
+          throw Exception('File is larger than 30 MB. Please choose a smaller file.');
+        }
+
+        final bytes = await selectedFile!.readAsBytes();
+        final timestamp = DateTime.now().millisecondsSinceEpoch;
+        final safeName = selectedFile!.name.replaceAll(
+          RegExp(r'[^a-zA-Z0-9._-]'),
+          '_',
+        );
+
+        final path = '${widget.user.id}/${timestamp}_$safeName';
+
+        await supabase.storage.from('inco-posts').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: contentTypeFor(selectedFile!.name, mediaType!),
+            upsert: false,
+          ),
+        );
+
+        mediaUrl = supabase.storage
+            .from('inco-posts')
+            .getPublicUrl(path);
+      }
+
+      await supabase.from('posts').insert({
+        'user_id': widget.user.id,
+        'content': text,
+        'media_url': mediaUrl,
+        'media_type': mediaType,
+      });
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (mounted) {
+        showMessage('Could not publish post: $error');
+        setState(() => uploading = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(18, 18, 18, bottomInset + 20),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Create a post',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: incoWhite,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: uploading
+                      ? null
+                      : () => Navigator.of(context).pop(false),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: contentController,
+              minLines: 4,
+              maxLines: 8,
+              maxLength: 2000,
+              decoration: InputDecoration(
+                hintText: 'What would you like to share?',
+                filled: true,
+                fillColor: incoBg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            if (selectedFile != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: incoBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: incoBorder),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      mediaType == 'video'
+                          ? Icons.video_file_outlined
+                          : Icons.image_outlined,
+                      color: incoBlue,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        selectedFile!.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: uploading
+                          ? null
+                          : () {
+                              setState(() {
+                                selectedFile = null;
+                                mediaType = null;
+                              });
+                            },
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: uploading ? null : chooseImage,
+                    icon: const Icon(Icons.photo_outlined),
+                    label: const Text('Photo'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: uploading ? null : chooseVideo,
+                    icon: const Icon(Icons.videocam_outlined),
+                    label: const Text('Video'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 50,
+              child: FilledButton.icon(
+                onPressed: uploading ? null : publishPost,
+                icon: uploading
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send),
+                label: Text(uploading ? 'Publishing...' : 'Publish post'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: incoBlue,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Photos and videos must be 30 MB or smaller.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: incoMuted, fontSize: 12),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -600,10 +915,12 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Future<void> loadPosts() async {
-    setState(() {
-      loading = true;
-      errorMessage = null;
-    });
+    if (mounted) {
+      setState(() {
+        loading = true;
+        errorMessage = null;
+      });
+    }
 
     try {
       final result = await supabase
@@ -617,9 +934,7 @@ class _FeedPageState extends State<FeedPage> {
       errorMessage = error.toString();
     }
 
-    if (mounted) {
-      setState(() => loading = false);
-    }
+    if (mounted) setState(() => loading = false);
   }
 
   @override
@@ -643,7 +958,6 @@ class _FeedPageState extends State<FeedPage> {
             style: TextStyle(color: incoMuted),
           ),
           const SizedBox(height: 20),
-
           if (loading)
             const Padding(
               padding: EdgeInsets.all(35),
@@ -670,11 +984,7 @@ class _FeedPageState extends State<FeedPage> {
   Widget _errorView() {
     return Column(
       children: [
-        const Icon(
-          Icons.cloud_off_outlined,
-          size: 42,
-          color: incoMuted,
-        ),
+        const Icon(Icons.cloud_off_outlined, size: 42, color: incoMuted),
         const SizedBox(height: 12),
         const Text(
           'Could not load posts',
@@ -698,8 +1008,8 @@ class _FeedPageState extends State<FeedPage> {
   Widget _postCard(Map<String, dynamic> post) {
     final content = (post['content'] ?? '').toString();
     final mediaUrl = (post['media_url'] ?? '').toString();
+    final mediaType = (post['media_type'] ?? '').toString();
     final userId = (post['user_id'] ?? 'INCO user').toString();
-    final createdAt = (post['created_at'] ?? '').toString();
 
     return Card(
       color: incoPanel,
@@ -729,9 +1039,7 @@ class _FeedPageState extends State<FeedPage> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        userId.length > 12
-                            ? 'User ${userId.substring(0, 8)}'
-                            : userId,
+                        'User ${userId.substring(0, userId.length > 8 ? 8 : userId.length)}',
                         style: const TextStyle(
                           color: incoMuted,
                           fontSize: 11,
@@ -740,8 +1048,7 @@ class _FeedPageState extends State<FeedPage> {
                     ],
                   ),
                 ),
-                if (createdAt.isNotEmpty)
-                  const Icon(Icons.public, color: incoMuted, size: 19),
+                const Icon(Icons.public, color: incoMuted, size: 19),
               ],
             ),
             if (content.isNotEmpty) ...[
@@ -756,23 +1063,26 @@ class _FeedPageState extends State<FeedPage> {
             ],
             if (mediaUrl.startsWith('http')) ...[
               const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  mediaUrl,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Padding(
-                      padding: EdgeInsets.all(18),
-                      child: Text(
-                        'Media could not be displayed.',
-                        style: TextStyle(color: incoMuted),
-                      ),
-                    );
-                  },
+              if (mediaType == 'video')
+                IncoVideoPlayer(url: mediaUrl)
+              else
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    mediaUrl,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Text(
+                          'Image could not be displayed.',
+                          style: TextStyle(color: incoMuted),
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
             ],
             const SizedBox(height: 12),
             const Divider(color: incoBorder),
@@ -794,6 +1104,94 @@ class _FeedPageState extends State<FeedPage> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class IncoVideoPlayer extends StatefulWidget {
+  final String url;
+
+  const IncoVideoPlayer({super.key, required this.url});
+
+  @override
+  State<IncoVideoPlayer> createState() => _IncoVideoPlayerState();
+}
+
+class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
+  late final VideoPlayerController controller;
+  late final Future<void> initializeFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    initializeFuture = controller.initialize();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        color: Colors.black,
+        child: FutureBuilder<void>(
+          future: initializeFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const SizedBox(
+                height: 220,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            if (snapshot.hasError || !controller.value.isInitialized) {
+              return const SizedBox(
+                height: 180,
+                child: Center(
+                  child: Text(
+                    'Video could not be loaded.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              );
+            }
+
+            return AspectRatio(
+              aspectRatio: controller.value.aspectRatio,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  VideoPlayer(controller),
+                  IconButton(
+                    iconSize: 58,
+                    color: Colors.white,
+                    onPressed: () {
+                      setState(() {
+                        if (controller.value.isPlaying) {
+                          controller.pause();
+                        } else {
+                          controller.play();
+                        }
+                      });
+                    },
+                    icon: Icon(
+                      controller.value.isPlaying
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_fill,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -888,11 +1286,7 @@ class ProfilePage extends StatelessWidget {
         const CircleAvatar(
           radius: 42,
           backgroundColor: incoBlue,
-          child: Icon(
-            Icons.person,
-            size: 45,
-            color: Colors.white,
-          ),
+          child: Icon(Icons.person, size: 45, color: Colors.white),
         ),
         const SizedBox(height: 15),
         Text(
@@ -911,10 +1305,10 @@ class ProfilePage extends StatelessWidget {
         ),
         const SizedBox(height: 30),
         const Divider(color: incoBorder),
-        ListTile(
-          leading: const Icon(Icons.verified_user_outlined),
-          title: const Text('Account'),
-          subtitle: const Text('Your signed-in INCO account'),
+        const ListTile(
+          leading: Icon(Icons.verified_user_outlined),
+          title: Text('Account'),
+          subtitle: Text('Your signed-in INCO account'),
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
