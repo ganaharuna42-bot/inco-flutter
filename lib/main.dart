@@ -80,10 +80,9 @@ class IncoApp extends StatelessWidget {
 
 // WELCOME AND DEMO LOGIN
 
-class WelcomePage extends StatefulWidget {
-  final Function(String, String) onSignIn;
 
-  const WelcomePage({super.key, required this.onSignIn});
+class WelcomePage extends StatefulWidget {
+  const WelcomePage({super.key});
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -96,6 +95,7 @@ class _WelcomePageState extends State<WelcomePage> {
 
   bool createAccount = false;
   bool obscurePassword = true;
+  bool loading = false;
 
   @override
   void dispose() {
@@ -105,7 +105,15 @@ class _WelcomePageState extends State<WelcomePage> {
     super.dispose();
   }
 
-  void submit() {
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> submit() async {
     final name = nameController.text.trim();
     final email = emailController.text.trim();
     final password = passwordController.text;
@@ -116,31 +124,51 @@ class _WelcomePageState extends State<WelcomePage> {
     }
 
     if (!email.contains('@') || !email.contains('.')) {
-      showMessage('Please enter a valid email address.');
+      showMessage('Please enter a valid email.');
       return;
     }
 
-    if (password.isEmpty) {
-      showMessage('Please enter a password.');
+    if (password.length < 6) {
+      showMessage('Password must contain at least 6 characters.');
       return;
     }
 
-    if (createAccount && password.length < 8) {
-      showMessage('For this demo, use at least 8 characters.');
-      return;
+    setState(() => loading = true);
+
+    try {
+      if (createAccount) {
+        final response = await supabase.auth.signUp(
+          email: email,
+          password: password,
+          data: {
+            'full_name': name,
+          },
+        );
+
+        if (!mounted) return;
+
+        if (response.session == null) {
+          showMessage(
+            'Account created! Check your email to confirm your account, then sign in.',
+          );
+        } else {
+          showMessage('Welcome to INCO! Account created.');
+        }
+      } else {
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: password,
+        );
+      }
+    } on AuthException catch (error) {
+      showMessage(error.message);
+    } catch (error) {
+      showMessage('Connection error. Please check your internet and try again.');
+    } finally {
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
-
-    final displayName = createAccount
-        ? name
-        : (email.split('@').first);
-
-    widget.onSignIn(displayName, email);
-  }
-
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   @override
@@ -154,12 +182,15 @@ class _WelcomePageState extends State<WelcomePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 25),
+
                 const Icon(
                   Icons.shield_rounded,
                   color: incoBlue,
                   size: 75,
                 ),
+
                 const SizedBox(height: 12),
+
                 const Text(
                   'INCO',
                   textAlign: TextAlign.center,
@@ -170,13 +201,17 @@ class _WelcomePageState extends State<WelcomePage> {
                     letterSpacing: 3,
                   ),
                 ),
+
                 const SizedBox(height: 8),
+
                 const Text(
                   'Your browser and community in one place',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: incoMuted),
                 ),
+
                 const SizedBox(height: 35),
+
                 Text(
                   createAccount ? 'Create your account' : 'Welcome back',
                   textAlign: TextAlign.center,
@@ -186,12 +221,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     color: incoWhite,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Demo mode — real account connection comes later.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: incoMuted, fontSize: 12),
-                ),
+
                 const SizedBox(height: 25),
 
                 if (createAccount) ...[
@@ -208,6 +238,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   label: 'Email address',
                   icon: Icons.email_outlined,
                 ),
+
                 const SizedBox(height: 14),
 
                 TextField(
@@ -233,7 +264,6 @@ class _WelcomePageState extends State<WelcomePage> {
                     fillColor: incoPanel,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: incoBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -241,12 +271,13 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 22),
 
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: submit,
+                    onPressed: loading ? null : submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: incoBlue,
                       foregroundColor: Colors.white,
@@ -254,23 +285,32 @@ class _WelcomePageState extends State<WelcomePage> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: Text(
-                      createAccount ? 'Create Account' : 'Sign In',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
+                    child: loading
+                        ? const CircularProgressIndicator(
+                            color: Colors.white,
+                          )
+                        : Text(
+                            createAccount
+                                ? 'Create Account'
+                                : 'Sign In',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                   ),
                 ),
+
                 const SizedBox(height: 15),
 
                 TextButton(
-                  onPressed: () {
-                    setState(() {
-                      createAccount = !createAccount;
-                    });
-                  },
+                  onPressed: loading
+                      ? null
+                      : () {
+                          setState(() {
+                            createAccount = !createAccount;
+                          });
+                        },
                   child: Text(
                     createAccount
                         ? 'Already have an account? Sign In'
@@ -278,7 +318,9 @@ class _WelcomePageState extends State<WelcomePage> {
                     style: const TextStyle(color: incoWhite),
                   ),
                 ),
+
                 const SizedBox(height: 20),
+
                 const Text(
                   'INCO • Browse • Connect • Discover',
                   textAlign: TextAlign.center,
@@ -299,6 +341,9 @@ class _WelcomePageState extends State<WelcomePage> {
   }) {
     return TextField(
       controller: controller,
+      keyboardType: label == 'Email address'
+          ? TextInputType.emailAddress
+          : TextInputType.text,
       style: const TextStyle(color: incoWhite),
       decoration: InputDecoration(
         labelText: label,
@@ -307,7 +352,6 @@ class _WelcomePageState extends State<WelcomePage> {
         fillColor: incoPanel,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: incoBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -317,7 +361,6 @@ class _WelcomePageState extends State<WelcomePage> {
     );
   }
 }
-
 // INCO MAIN APP
 
 class IncoHome extends StatefulWidget {
