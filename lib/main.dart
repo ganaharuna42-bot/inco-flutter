@@ -21,12 +21,19 @@ Future<void> main() async {
     url: supabaseUrl,
     publishableKey: supabaseKey,
   );
-
+await testSupabaseConnection();
   runApp(const IncoApp());
 }
 
 final supabase = Supabase.instance.client;
-
+Future<void> testSupabaseConnection() async {
+  try {
+    await supabase.auth.getSession();
+    debugPrint('INCO SUPABASE CONNECTION OK');
+  } catch (error) {
+    debugPrint('INCO SUPABASE CONNECTION ERROR: $error');
+  }
+}
 class IncoApp extends StatelessWidget {
   const IncoApp({super.key});
 
