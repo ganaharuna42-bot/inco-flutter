@@ -29,7 +29,42 @@ Future<void> main() async {
 }
 
 final supabase = Supabase.instance.client;
+class IncoRemoteConfig {
+  final Map<String, dynamic> features;
+  final String announcement;
 
+  const IncoRemoteConfig({
+    this.features = const {
+      'home': true,
+      'community': true,
+      'daily': true,
+      'messages': true,
+      'profile': true,
+    },
+    this.announcement = '',
+  });
+
+  factory IncoRemoteConfig.fromRow(Map<String, dynamic> row) {
+    final rawFeatures = row['features'];
+
+    final features = rawFeatures is Map
+        ? Map<String, dynamic>.from(rawFeatures)
+        : <String, dynamic>{};
+
+    return IncoRemoteConfig(
+      features: {
+        'home': features['home'] ?? true,
+        'community': features['community'] ?? true,
+        'daily': features['daily'] ?? true,
+        'messages': features['messages'] ?? true,
+        'profile': features['profile'] ?? true,
+      },
+      announcement: (row['announcement'] ?? '').toString(),
+    );
+  }
+
+  bool isEnabled(String key) => features[key] != false;
+}
 class IncoApp extends StatelessWidget {
   const IncoApp({super.key});
 
@@ -323,28 +358,143 @@ class IncoShell extends StatefulWidget {
 
 class _IncoShellState extends State<IncoShell> {
   int selectedIndex = 0;
+  bool loadingConfig = true;
+
+  IncoRemoteConfig config = const IncoRemoteConfig();
+
+  @override
+  void initState() {
+    super.initState();
+    loadRemoteConfig();
+  }
+
+  Future<void> loadRemoteConfig() async {
+    try {
+      final result = await supabase
+          .from('inco_app_config')
+          .select('features, announcement')
+          .eq('id', 1)
+          .maybeSingle();
+
+      if (result != null) {
+        config = IncoRemoteConfig.fromRow(result);
+      }
+    } catch (error) {
+      debugPrint('INCO config error: $error');
+    }
+
+    if (mounted) {
+      setState(() {
+        loadingConfig = false;
+        selectedIndex = 0;
+      });
+    }
+  }
 
   Future<void> signOut() async {
     await supabase.auth.signOut();
   }
 
+  Widget pageFor(String key) {
+    switch (key) {
+      case 'home':
+        return FeedPage(title: 'Home', user: widget.user);
+
+      case 'community':
+        return FeedPage(title: 'Community', user: widget.user);
+
+      case 'daily':
+        return const SimplePage(
+          title: 'Daily',
+          message: 'Your daily tips, questions and challenges will appear here.',
+          icon: Icons.wb_sunny_outlined,
+        );
+
+      case 'messages':
+        return const SimplePage(
+          title: 'Messages',
+          message: 'Your INCO conversations will appear here.',
+          icon: Icons.chat_bubble_outline,
+        );
+
+      case 'profile':
+        return ProfilePage(
+          user: widget.user,
+          onSignOut: signOut,
+        );
+
+      default:
+        return const SimplePage(
+          title: 'INCO',
+          message: 'Welcome to INCO.',
+          icon: Icons.shield_rounded,
+        );
+    }
+  }
+
+  NavigationDestination destinationFor(String key) {
+    switch (key) {
+      case 'home':
+        return const NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
+        );
+
+      case 'community':
+        return const NavigationDestination(
+          icon: Icon(Icons.groups_outlined),
+          selectedIcon: Icon(Icons.groups),
+          label: 'Community',
+        );
+
+      case 'daily':
+        return const NavigationDestination(
+          icon: Icon(Icons.wb_sunny_outlined),
+          label: 'Daily',
+        );
+
+      case 'messages':
+        return const NavigationDestination(
+          icon: Icon(Icons.chat_outlined),
+          selectedIcon: Icon(Icons.chat),
+          label: 'Messages',
+        );
+
+      case 'profile':
+        return const NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
+          label: 'Profile',
+        );
+
+      default:
+        return const NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          label: 'Home',
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      FeedPage(title: 'Home', user: widget.user),
-      FeedPage(title: 'Community', user: widget.user),
-      const SimplePage(
-        title: 'Daily',
-        message: 'Your daily tips, questions and challenges will appear here.',
-        icon: Icons.wb_sunny_outlined,
-      ),
-      const SimplePage(
-        title: 'Messages',
-        message: 'Your INCO conversations will appear here.',
-        icon: Icons.chat_bubble_outline,
-      ),
-      ProfilePage(user: widget.user, onSignOut: signOut),
-    ];
+    final availableTabs = [
+      'home',
+      'community',
+      'daily',
+      'messages',
+      'profile',
+    ].where((key) => config.isEnabled(key)).toList();
+
+    if (availableTabs.isEmpty) {
+      availableTabs.add('home');
+    }
+
+    if (selectedIndex >= availableTabs.length) {
+      selectedIndex = 0;
+    }
+
+    final announcement = config.announcement.trim();
 
     return Scaffold(
       appBar: AppBar(
@@ -358,10 +508,58 @@ class _IncoShellState extends State<IncoShell> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh INCO settings',
+            onPressed: loadingConfig ? null : loadRemoteConfig,
+            icon: loadingConfig
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh),
+          ),
+        ],
       ),
-      body: IndexedStack(
-        index: selectedIndex,
-        children: pages,
+      body: Column(
+        children: [
+          if (announcement.isNotEmpty)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: incoBlue.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: incoBlue.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.campaign_outlined,
+                    color: incoBlue,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      announcement,
+                      style: const TextStyle(color: incoWhite),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          Expanded(
+            child: IndexedStack(
+              index: selectedIndex,
+              children: availableTabs.map(pageFor).toList(),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -370,32 +568,7 @@ class _IncoShellState extends State<IncoShell> {
         },
         backgroundColor: incoPanel,
         indicatorColor: incoBlue.withValues(alpha: 0.22),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Community',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.wb_sunny_outlined),
-            label: 'Daily',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_outlined),
-            selectedIcon: Icon(Icons.chat),
-            label: 'Messages',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+        destinations: availableTabs.map(destinationFor).toList(),
       ),
     );
   }
