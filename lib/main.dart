@@ -33,7 +33,7 @@ Future<void> testSupabaseConnection() async {
   } catch (error) {
     debugPrint('INCO SUPABASE CONNECTION ERROR: $error');
   }
-}
+
 class IncoApp extends StatelessWidget {
   const IncoApp({super.key});
 
@@ -56,34 +56,17 @@ class IncoApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: StreamBuilder<AuthState>(
-        stream: supabase.auth.onAuthStateChange,
-        builder: (context, snapshot) {
-          final session = supabase.auth.currentSession;
 
-          if (session == null) {
-            return const WelcomePage();
-          }
-
-          final user = session.user;
-
-          final name =
-              user.userMetadata?['full_name']?.toString() ??
-              user.email?.split('@').first ??
-              'INCO User';
-
-          return IncoHome(
-            userName: name,
-            userEmail: user.email ?? '',
-            onSignOut: () async {
-              await supabase.auth.signOut();
-            },
-          );
-        },
+      // TEMPORARY TEST MODE: Open Home directly.
+      home: IncoHome(
+        userName: 'INCO Tester',
+        userEmail: '',
+        onSignOut: () {},
       ),
     );
   }
 }
+
 
 // WELCOME AND  LOGIN
 
