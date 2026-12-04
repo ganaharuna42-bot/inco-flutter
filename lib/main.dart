@@ -1,4 +1,4 @@
-
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
@@ -594,6 +594,7 @@ class _IncoShellState extends State<IncoShell> {
   }
 }
 
+
 class CreatePostSheet extends StatefulWidget {
   final User user;
 
@@ -604,16 +605,31 @@ class CreatePostSheet extends StatefulWidget {
 }
 
 class _CreatePostSheetState extends State<CreatePostSheet> {
-  final TextEditingController contentController = TextEditingController();
-  final ImagePicker picker = ImagePicker();
+  final contentController = TextEditingController();
+  final overlayController = TextEditingController();
+  final picker = ImagePicker();
 
   XFile? selectedFile;
   String? mediaType;
   bool uploading = false;
 
+  String overlayPosition = 'bottom';
+  String overlayColor = '#FFFFFF';
+  double overlaySize = 24;
+
+  final Map<String, Color> overlayColors = {
+    'White': Colors.white,
+    'Yellow': Colors.yellow,
+    'Red': Colors.red,
+    'Blue': Colors.blue,
+    'Pink': Colors.pink,
+    'Black': Colors.black,
+  };
+
   @override
   void dispose() {
     contentController.dispose();
+    overlayController.dispose();
     super.dispose();
   }
 
@@ -634,6 +650,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
         setState(() {
           selectedFile = file;
           mediaType = 'image';
+          overlayController.clear();
         });
       }
     } catch (error) {
@@ -690,6 +707,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
 
   Future<void> publishPost() async {
     final text = contentController.text.trim();
+    final overlay = overlayController.text.trim();
 
     if (text.isEmpty && selectedFile == null) {
       showMessage('Write something or choose a photo/video first.');
@@ -705,11 +723,12 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
         final fileSize = await selectedFile!.length();
 
         if (fileSize > maxMediaSize) {
-          throw Exception('File is larger than 30 MB. Please choose a smaller file.');
+          throw Exception('Video or photo must be 30 MB or smaller.');
         }
 
         final bytes = await selectedFile!.readAsBytes();
         final timestamp = DateTime.now().millisecondsSinceEpoch;
+
         final safeName = selectedFile!.name.replaceAll(
           RegExp(r'[^a-zA-Z0-9._-]'),
           '_',
@@ -736,6 +755,13 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
         'content': text,
         'media_url': mediaUrl,
         'media_type': mediaType,
+        'video_overlay_text': mediaType == 'video' ? overlay : null,
+        'video_overlay_position':
+            mediaType == 'video' ? overlayPosition : null,
+        'video_overlay_color':
+            mediaType == 'video' ? overlayColor : null,
+        'video_overlay_size':
+            mediaType == 'video' ? overlaySize.round() : null,
       });
 
       if (mounted) Navigator.of(context).pop(true);
@@ -779,13 +805,14 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
               ],
             ),
             const SizedBox(height: 12),
+
             TextField(
               controller: contentController,
-              minLines: 4,
-              maxLines: 8,
+              minLines: 3,
+              maxLines: 6,
               maxLength: 2000,
               decoration: InputDecoration(
-                hintText: 'What would you like to share?',
+                hintText: 'Write your video caption...',
                 filled: true,
                 fillColor: incoBg,
                 border: OutlineInputBorder(
@@ -793,48 +820,142 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                 ),
               ),
             ),
+
             if (selectedFile != null) ...[
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: incoBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: incoBorder),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      mediaType == 'video'
-                          ? Icons.video_file_outlined
-                          : Icons.image_outlined,
-                      color: incoBlue,
-                      size: 30,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        selectedFile!.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: uploading
-                          ? null
-                          : () {
-                              setState(() {
-                                selectedFile = null;
-                                mediaType = null;
-                              });
-                            },
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
+              Text(
+                'Selected ${mediaType == 'video' ? 'video' : 'photo'}: ${selectedFile!.name}',
+                style: const TextStyle(color: incoMuted),
               ),
             ],
+
+            if (mediaType == 'video' && selectedFile != null) ...[
+              const SizedBox(height: 15),
+              const Text(
+                'VIDEO TEXT OVERLAY',
+                style: TextStyle(
+                  color: incoBlue,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              TextField(
+                controller: overlayController,
+                maxLength: 100,
+                decoration: InputDecoration(
+                  hintText: 'Add text on your video...',
+                  filled: true,
+                  fillColor: incoBg,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+
+              const SizedBox(height: 8),
+
+              DropdownButtonFormField<String>(
+                value: overlayPosition,
+                decoration: const InputDecoration(
+                  labelText: 'Text position',
+                  filled: true,
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'top',
+                    child: Text('Top'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'center',
+                    child: Text('Center'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'bottom',
+                    child: Text('Bottom'),
+                  ),
+                ],
+                onChanged: uploading
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => overlayPosition = value);
+                        }
+                      },
+              ),
+
+              const SizedBox(height: 12),
+
+              DropdownButtonFormField<String>(
+                value: overlayColor,
+                decoration: const InputDecoration(
+                  labelText: 'Text colour',
+                  filled: true,
+                ),
+                items: overlayColors.entries.map((entry) {
+                  return DropdownMenuItem(
+                    value: '#${entry.value.value.toRadixString(16).substring(2).toUpperCase()}',
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 9,
+                          backgroundColor: entry.value,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(entry.key),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: uploading
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => overlayColor = value);
+                        }
+                      },
+              ),
+
+              const SizedBox(height: 12),
+
+              Text('Text size: ${overlaySize.round()}'),
+
+              Slider(
+                value: overlaySize,
+                min: 14,
+                max: 40,
+                divisions: 13,
+                activeColor: incoBlue,
+                onChanged: uploading
+                    ? null
+                    : (value) {
+                        setState(() => overlaySize = value);
+                      },
+              ),
+
+              const SizedBox(height: 8),
+              const Text(
+                'Preview',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: incoWhite,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              IncoLocalVideoPreview(
+                key: ValueKey(selectedFile!.path),
+                path: selectedFile!.path,
+                overlayText: overlayController.text,
+                position: overlayPosition,
+                colorHex: overlayColor,
+                fontSize: overlaySize,
+              ),
+            ],
+
             const SizedBox(height: 14),
+
             Row(
               children: [
                 Expanded(
@@ -854,7 +975,24 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                 ),
               ],
             ),
+
+            if (selectedFile != null)
+              TextButton.icon(
+                onPressed: uploading
+                    ? null
+                    : () {
+                        setState(() {
+                          selectedFile = null;
+                          mediaType = null;
+                          overlayController.clear();
+                        });
+                      },
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove selected media'),
+              ),
+
             const SizedBox(height: 16),
+
             SizedBox(
               height: 50,
               child: FilledButton.icon(
@@ -876,6 +1014,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                 ),
               ),
             ),
+
             const SizedBox(height: 8),
             const Text(
               'Photos and videos must be 30 MB or smaller.',
@@ -888,6 +1027,146 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
     );
   }
 }
+
+class IncoLocalVideoPreview extends StatefulWidget {
+  final String path;
+  final String overlayText;
+  final String position;
+  final String colorHex;
+  final double fontSize;
+
+  const IncoLocalVideoPreview({
+    super.key,
+    required this.path,
+    required this.overlayText,
+    required this.position,
+    required this.colorHex,
+    required this.fontSize,
+  });
+
+  @override
+  State<IncoLocalVideoPreview> createState() =>
+      _IncoLocalVideoPreviewState();
+}
+
+class _IncoLocalVideoPreviewState extends State<IncoLocalVideoPreview> {
+  late final VideoPlayerController controller;
+  late final Future<void> initializeFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = VideoPlayerController.file(File(widget.path));
+    initializeFuture = controller.initialize();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Alignment get textAlignment {
+    switch (widget.position) {
+      case 'top':
+        return Alignment.topCenter;
+      case 'center':
+        return Alignment.center;
+      default:
+        return Alignment.bottomCenter;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hex = widget.colorHex.replaceFirst('#', '');
+    final overlayColor = Color(
+      int.parse('FF$hex', radix: 16),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        color: Colors.black,
+        child: FutureBuilder<void>(
+          future: initializeFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const SizedBox(
+                height: 220,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            if (snapshot.hasError || !controller.value.isInitialized) {
+              return const SizedBox(
+                height: 180,
+                child: Center(
+                  child: Text(
+                    'Video preview could not load.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              );
+            }
+
+            return AspectRatio(
+              aspectRatio: controller.value.aspectRatio,
+              child: Stack(
+                children: [
+                  VideoPlayer(controller),
+                  Align(
+                    alignment: textAlignment,
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Text(
+                        widget.overlayText,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: overlayColor,
+                          fontSize: widget.fontSize,
+                          fontWeight: FontWeight.bold,
+                          shadows: const [
+                            Shadow(
+                              color: Colors.black,
+                              blurRadius: 5,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.center,
+                    child: IconButton(
+                      iconSize: 50,
+                      color: Colors.white,
+                      onPressed: () {
+                        setState(() {
+                          if (controller.value.isPlaying) {
+                            controller.pause();
+                          } else {
+                            controller.play();
+                          }
+                        });
+                      },
+                      icon: Icon(
+                        controller.value.isPlaying
+                            ? Icons.pause_circle
+                            : Icons.play_circle,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 
 class FeedPage extends StatefulWidget {
   final String title;
@@ -1064,7 +1343,13 @@ class _FeedPageState extends State<FeedPage> {
             if (mediaUrl.startsWith('http')) ...[
               const SizedBox(height: 12),
               if (mediaType == 'video')
-                IncoVideoPlayer(url: mediaUrl)
+               IncoVideoPlayer(
+  url: mediaUrl,
+  overlayText: (post['video_overlay_text'] ?? '').toString(),
+  position: (post['video_overlay_position'] ?? 'bottom').toString(),
+  colorHex: (post['video_overlay_color'] ?? '#FFFFFF').toString(),
+  fontSize: (post['video_overlay_size'] as num?)?.toDouble() ?? 24,
+)
               else
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -1110,10 +1395,22 @@ class _FeedPageState extends State<FeedPage> {
   }
 }
 
+
 class IncoVideoPlayer extends StatefulWidget {
   final String url;
+  final String overlayText;
+  final String position;
+  final String colorHex;
+  final double fontSize;
 
-  const IncoVideoPlayer({super.key, required this.url});
+  const IncoVideoPlayer({
+    super.key,
+    required this.url,
+    this.overlayText = '',
+    this.position = 'bottom',
+    this.colorHex = '#FFFFFF',
+    this.fontSize = 24,
+  });
 
   @override
   State<IncoVideoPlayer> createState() => _IncoVideoPlayerState();
@@ -1136,8 +1433,24 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
     super.dispose();
   }
 
+  Alignment get textAlignment {
+    switch (widget.position) {
+      case 'top':
+        return Alignment.topCenter;
+      case 'center':
+        return Alignment.center;
+      default:
+        return Alignment.bottomCenter;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hex = widget.colorHex.replaceFirst('#', '');
+    final overlayColor = Color(
+      int.parse('FF$hex', radix: 16),
+    );
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Container(
@@ -1167,25 +1480,48 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
             return AspectRatio(
               aspectRatio: controller.value.aspectRatio,
               child: Stack(
-                alignment: Alignment.center,
                 children: [
                   VideoPlayer(controller),
-                  IconButton(
-                    iconSize: 58,
-                    color: Colors.white,
-                    onPressed: () {
-                      setState(() {
-                        if (controller.value.isPlaying) {
-                          controller.pause();
-                        } else {
-                          controller.play();
-                        }
-                      });
-                    },
-                    icon: Icon(
-                      controller.value.isPlaying
-                          ? Icons.pause_circle_filled
-                          : Icons.play_circle_fill,
+                  Align(
+                    alignment: textAlignment,
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Text(
+                        widget.overlayText,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: overlayColor,
+                          fontSize: widget.fontSize,
+                          fontWeight: FontWeight.bold,
+                          shadows: const [
+                            Shadow(
+                              color: Colors.black,
+                              blurRadius: 5,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.center,
+                    child: IconButton(
+                      iconSize: 58,
+                      color: Colors.white,
+                      onPressed: () {
+                        setState(() {
+                          if (controller.value.isPlaying) {
+                            controller.pause();
+                          } else {
+                            controller.play();
+                          }
+                        });
+                      },
+                      icon: Icon(
+                        controller.value.isPlaying
+                            ? Icons.pause_circle_filled
+                            : Icons.play_circle_fill,
+                      ),
                     ),
                   ),
                 ],
@@ -1197,6 +1533,7 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
     );
   }
 }
+
 
 class _PostAction extends StatelessWidget {
   final IconData icon;
