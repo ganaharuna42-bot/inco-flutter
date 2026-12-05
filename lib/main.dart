@@ -2205,13 +2205,18 @@ caption: content,
                 _PostAction(
                   icon: Icons.share_outlined,
                   label: 'Share',
-                ),
+                
+              
+        
+      
               ],
-            ),
-          ],
         ),
       ),
-    class IncoVideoPlayer extends StatelessWidget {
+    );
+  }
+}
+
+class IncoVideoPlayer extends StatelessWidget {
   final String url;
   final String overlayText;
   final String position;
