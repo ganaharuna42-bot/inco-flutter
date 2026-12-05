@@ -2211,17 +2211,13 @@ caption: content,
           ],
         ),
       ),
-    );
-  }
-}
-
-
-class IncoVideoPlayer extends StatefulWidget {
+    class IncoVideoPlayer extends StatelessWidget {
   final String url;
   final String overlayText;
   final String position;
   final String colorHex;
   final double fontSize;
+  final String caption;
 
   const IncoVideoPlayer({
     super.key,
@@ -2230,124 +2226,63 @@ class IncoVideoPlayer extends StatefulWidget {
     this.position = 'bottom',
     this.colorHex = '#FFFFFF',
     this.fontSize = 24,
+    this.caption = '',
   });
 
   @override
-  State<IncoVideoPlayer> createState() => _IncoVideoPlayerState();
-}
-
-class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
-  late final VideoPlayerController controller;
-  late final Future<void> initializeFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
-    initializeFuture = controller.initialize();
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  Alignment get textAlignment {
-    switch (widget.position) {
-      case 'top':
-        return Alignment.topCenter;
-      case 'center':
-        return Alignment.center;
-      default:
-        return Alignment.bottomCenter;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final hex = widget.colorHex.replaceFirst('#', '');
-    final overlayColor = Color(
-      int.parse('FF$hex', radix: 16),
-    );
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        color: Colors.black,
-        child: FutureBuilder<void>(
-          future: initializeFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SizedBox(
-                height: 220,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (snapshot.hasError || !controller.value.isInitialized) {
-              return const SizedBox(
-                height: 180,
-                child: Center(
-                  child: Text(
-                    'Video could not be loaded.',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              );
-            }
-
-            return AspectRatio(
-              aspectRatio: controller.value.aspectRatio,
-              child: Stack(
-                children: [
-                  VideoPlayer(controller),
-                  Align(
-                    alignment: textAlignment,
-                    child: Padding(
-                      padding: const EdgeInsets.all(15),
-                      child: Text(
-                        widget.overlayText,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: overlayColor,
-                          fontSize: widget.fontSize,
-                          fontWeight: FontWeight.bold,
-                          shadows: const [
-                            Shadow(
-                              color: Colors.black,
-                              blurRadius: 5,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.center,
-                    child: IconButton(
-                      iconSize: 58,
-                      color: Colors.white,
-                      onPressed: () {
-                        setState(() {
-                          if (controller.value.isPlaying) {
-                            controller.pause();
-                          } else {
-                            controller.play();
-                          }
-                        });
-                      },
-                      icon: Icon(
-                        controller.value.isPlaying
-                            ? Icons.pause_circle_filled
-                            : Icons.play_circle_fill,
-                      ),
-                    ),
-                  ),
-                ],
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => IncoFullScreenVideoPage(
+              url: url,
+              overlayText: overlayText,
+              position: position,
+              colorHex: colorHex,
+              fontSize: fontSize,
+              caption: caption,
+            ),
+          ),
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 220,
+          width: double.infinity,
+          color: Colors.black,
+          child: const Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                Icons.play_circle_fill,
+                color: Colors.white,
+                size: 70,
               ),
-            );
-          },
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.shield_rounded,
+                      color: incoBlue,
+                      size: 18,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'INCO',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
