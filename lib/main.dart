@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
-
+import 'package:visibility_detector/visibility_detector.dart';
 const String supabaseUrl =
     'https://zvrbkmvoyofnasqssnhu.supabase.co';
 
