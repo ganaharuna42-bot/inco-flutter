@@ -1695,13 +1695,22 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
               'Photos and videos must be 30 MB or smaller.',
               textAlign: TextAlign.center,
               style: TextStyle(color: incoMuted, fontSize: 12),
-            ),
-          ],
+                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
-      ),
-       
-    ) ,
+    );
+  }
+}
+           
 class IncoFullScreenVideoPage extends StatefulWidget {
   final String url;
   final String overlayText;
