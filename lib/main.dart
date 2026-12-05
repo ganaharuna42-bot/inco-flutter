@@ -2074,7 +2074,10 @@ int activeVideoIndex = 0;
               ),
             )
           else
-            ...posts.map((post) => _postCard(post)),
+  ...List.generate(posts.length, (index) {
+    return _postCard(posts[index], index);
+  }),
+            
         ],
       ),
     );
