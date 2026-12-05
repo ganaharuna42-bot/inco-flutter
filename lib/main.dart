@@ -2249,6 +2249,7 @@ class _FeedPageState extends State<FeedPage> {
   position: (post['video_overlay_position'] ?? 'bottom').toString(),
   colorHex: (post['video_overlay_color'] ?? '#FFFFFF').toString(),
   fontSize: (post['video_overlay_size'] as num?)?.toDouble() ?? 24,
+caption: content,
 )
               else
                 ClipRRect(
