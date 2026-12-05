@@ -2005,6 +2005,7 @@ class _FeedPageState extends State<FeedPage> {
   bool loading = true;
   String? errorMessage;
   List<Map<String, dynamic>> posts = [];
+int activeVideoIndex = 0;
 
   @override
   void initState() {
