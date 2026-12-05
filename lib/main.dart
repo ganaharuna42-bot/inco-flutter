@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1702,41 +1703,151 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
   }
 }
 
-class IncoLocalVideoPreview extends StatefulWidget {
-  final String path;
+
+class IncoVideoPlayer extends StatelessWidget {
+  final String url;
   final String overlayText;
   final String position;
   final String colorHex;
   final double fontSize;
+  final String caption;
 
-  const IncoLocalVideoPreview({
+  const IncoVideoPlayer({
     super.key,
-    required this.path,
+    required this.url,
+    this.overlayText = '',
+    this.position = 'bottom',
+    this.colorHex = '#FFFFFF',
+    this.fontSize = 24,
+    this.caption = '',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => IncoFullScreenVideoPage(
+              url: url,
+              overlayText: overlayText,
+              position: position,
+              colorHex: colorHex,
+              fontSize: fontSize,
+              caption: caption,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        height: 300,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              Icons.play_circle_fill,
+              color: Colors.white,
+              size: 75,
+            ),
+            Positioned(
+              bottom: 15,
+              child: Text(
+                'TAP TO WATCH FULL SCREEN',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 13,
+              left: 13,
+              child: Row(
+                children: [
+                  Icon(Icons.shield_rounded,
+                      color: incoBlue, size: 20),
+                  SizedBox(width: 5),
+                  Text(
+                    'INCO',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class IncoFullScreenVideoPage extends StatefulWidget {
+  final String url;
+  final String overlayText;
+  final String position;
+  final String colorHex;
+  final double fontSize;
+  final String caption;
+
+  const IncoFullScreenVideoPage({
+    super.key,
+    required this.url,
     required this.overlayText,
     required this.position,
     required this.colorHex,
     required this.fontSize,
+    required this.caption,
   });
 
   @override
-  State<IncoLocalVideoPreview> createState() =>
-      _IncoLocalVideoPreviewState();
+  State<IncoFullScreenVideoPage> createState() =>
+      _IncoFullScreenVideoPageState();
 }
 
-class _IncoLocalVideoPreviewState extends State<IncoLocalVideoPreview> {
+class _IncoFullScreenVideoPageState
+    extends State<IncoFullScreenVideoPage> {
   late final VideoPlayerController controller;
   late final Future<void> initializeFuture;
+
+  bool showControls = true;
 
   @override
   void initState() {
     super.initState();
-    controller = VideoPlayerController.file(File(widget.path));
-    initializeFuture = controller.initialize();
+
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.immersiveSticky,
+    );
+
+    controller = VideoPlayerController.networkUrl(
+      Uri.parse(widget.url),
+    );
+
+    initializeFuture = controller.initialize().then((_) async {
+      await controller.setLooping(true);
+      await controller.play();
+    });
   }
 
   @override
   void dispose() {
     controller.dispose();
+
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+    );
+
     super.dispose();
   }
 
@@ -1751,91 +1862,206 @@ class _IncoLocalVideoPreviewState extends State<IncoLocalVideoPreview> {
     }
   }
 
+  Color get overlayColor {
+    try {
+      final hex = widget.colorHex.replaceFirst('#', '');
+      return Color(int.parse('FF$hex', radix: 16));
+    } catch (_) {
+      return Colors.white;
+    }
+  }
+
+  void togglePlayback() {
+    if (!controller.value.isInitialized) return;
+
+    if (controller.value.isPlaying) {
+      controller.pause();
+    } else {
+      controller.play();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final hex = widget.colorHex.replaceFirst('#', '');
-    final overlayColor = Color(
-      int.parse('FF$hex', radix: 16),
-    );
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: FutureBuilder<void>(
+        future: initializeFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: incoBlue,
+              ),
+            );
+          }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        color: Colors.black,
-        child: FutureBuilder<void>(
-          future: initializeFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SizedBox(
-                height: 220,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (snapshot.hasError || !controller.value.isInitialized) {
-              return const SizedBox(
-                height: 180,
-                child: Center(
-                  child: Text(
-                    'Video preview could not load.',
+          if (snapshot.hasError ||
+              !controller.value.isInitialized) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.cloud_off,
+                    color: Colors.white,
+                    size: 45,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Video could not be loaded.',
                     style: TextStyle(color: Colors.white),
                   ),
-                ),
-              );
-            }
-
-            return AspectRatio(
-              aspectRatio: controller.value.aspectRatio,
-              child: Stack(
-                children: [
-                  VideoPlayer(controller),
-                  Align(
-                    alignment: textAlignment,
-                    child: Padding(
-                      padding: const EdgeInsets.all(15),
-                      child: Text(
-                        widget.overlayText,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: overlayColor,
-                          fontSize: widget.fontSize,
-                          fontWeight: FontWeight.bold,
-                          shadows: const [
-                            Shadow(
-                              color: Colors.black,
-                              blurRadius: 5,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.center,
-                    child: IconButton(
-                      iconSize: 50,
-                      color: Colors.white,
-                      onPressed: () {
-                        setState(() {
-                          if (controller.value.isPlaying) {
-                            controller.pause();
-                          } else {
-                            controller.play();
-                          }
-                        });
-                      },
-                      icon: Icon(
-                        controller.value.isPlaying
-                            ? Icons.pause_circle
-                            : Icons.play_circle,
-                      ),
-                    ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Go back'),
                   ),
                 ],
               ),
             );
-          },
-        ),
+          }
+
+          return ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: controller,
+            builder: (context, value, child) {
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  setState(() {
+                    showControls = !showControls;
+                  });
+                },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: value.size.width,
+                        height: value.size.height,
+                        child: VideoPlayer(controller),
+                      ),
+                    ),
+
+                    Align(
+                      alignment: textAlignment,
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          widget.overlayText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: overlayColor,
+                            fontSize: widget.fontSize,
+                            fontWeight: FontWeight.bold,
+                            shadows: const [
+                              Shadow(
+                                color: Colors.black,
+                                blurRadius: 7,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    if (showControls) ...[
+                      Positioned(
+                        top: 38,
+                        left: 15,
+                        child: IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+
+                      Positioned(
+                        top: 43,
+                        right: 20,
+                        child: Row(
+                          children: const [
+                            Icon(
+                              Icons.shield_rounded,
+                              color: incoBlue,
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'INCO',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      Center(
+                        child: IconButton(
+                          iconSize: 75,
+                          color: Colors.white,
+                          onPressed: togglePlayback,
+                          icon: Icon(
+                            value.isPlaying
+                                ? Icons.pause_circle_filled
+                                : Icons.play_circle_fill,
+                          ),
+                        ),
+                      ),
+
+                      Positioned(
+                        left: 18,
+                        right: 18,
+                        bottom: 35,
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            if (widget.caption.isNotEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  widget.caption,
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black,
+                                        blurRadius: 5,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                            VideoProgressIndicator(
+                              controller,
+                              allowScrubbing: true,
+                              colors: const VideoProgressColors(
+                                playedColor: incoBlue,
+                                bufferedColor: Colors.white54,
+                                backgroundColor: Colors.white24,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
