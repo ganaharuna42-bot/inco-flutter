@@ -595,6 +595,684 @@ class _IncoShellState extends State<IncoShell> {
 }
 
 
+class MessagesPage extends StatefulWidget {
+  final User user;
+
+  const MessagesPage({super.key, required this.user});
+
+  @override
+  State<MessagesPage> createState() => _MessagesPageState();
+}
+
+class _MessagesPageState extends State<MessagesPage> {
+  bool loading = true;
+  List<Map<String, dynamic>> conversations = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadConversations();
+  }
+
+  Future<void> loadConversations() async {
+    if (mounted) setState(() => loading = true);
+
+    try {
+      final sent = await supabase
+          .from('messages')
+          .select()
+          .eq('sender_id', widget.user.id)
+          .order('created_at', ascending: false)
+          .limit(200);
+
+      final received = await supabase
+          .from('messages')
+          .select()
+          .eq('receiver_id', widget.user.id)
+          .order('created_at', ascending: false)
+          .limit(200);
+
+      final all = <Map<String, dynamic>>[
+        ...List<Map<String, dynamic>>.from(sent),
+        ...List<Map<String, dynamic>>.from(received),
+      ];
+
+      all.sort((a, b) =>
+          DateTime.parse(b['created_at'].toString()).compareTo(
+            DateTime.parse(a['created_at'].toString()),
+          ));
+
+      final Map<String, Map<String, dynamic>> latest = {};
+
+      for (final message in all) {
+        final peer = message['sender_id'] == widget.user.id
+            ? message['receiver_id'].toString()
+            : message['sender_id'].toString();
+
+        latest.putIfAbsent(peer, () => message);
+      }
+
+      final peerIds = latest.keys.toList();
+
+      List<Map<String, dynamic>> profiles = [];
+
+      if (peerIds.isNotEmpty) {
+        final result = await supabase
+            .from('profiles')
+            .select('id, display_name, username, avatar_url')
+            .inFilter('id', peerIds);
+
+        profiles = List<Map<String, dynamic>>.from(result);
+      }
+
+      final profileMap = {
+        for (final profile in profiles)
+          profile['id'].toString(): profile
+      };
+
+      final result = <Map<String, dynamic>>[];
+
+      for (final entry in latest.entries) {
+        final profile = profileMap[entry.key] ?? {};
+
+        result.add({
+          'peer_id': entry.key,
+          'message': entry.value,
+          'profile': profile,
+        });
+      }
+
+      if (mounted) {
+        setState(() {
+          conversations = result;
+          loading = false;
+        });
+      }
+    } catch (error) {
+      debugPrint('INCO conversations error: $error');
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> findPeople() async {
+    final selected = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FindIncoPeoplePage(user: widget.user),
+      ),
+    );
+
+    if (selected != null && mounted) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => IncoChatPage(
+            user: widget.user,
+            peer: selected,
+          ),
+        ),
+      );
+
+      loadConversations();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: incoBg,
+      body: RefreshIndicator(
+        onRefresh: loadConversations,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'INCO Connect',
+                    style: TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                      color: incoWhite,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: findPeople,
+                  icon: const Icon(Icons.person_search, color: incoBlue),
+                  tooltip: 'Find people',
+                ),
+                IconButton(
+                  onPressed: loadConversations,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'Connect and chat with people on INCO.',
+              style: TextStyle(color: incoMuted),
+            ),
+            const SizedBox(height: 20),
+            if (loading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(35),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (conversations.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 65),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.forum_outlined,
+                      size: 65,
+                      color: incoBlue,
+                    ),
+                    const SizedBox(height: 15),
+                    const Text(
+                      'Your INCO conversations start here.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: incoWhite,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Find an INCO member and send your first message.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: incoMuted),
+                    ),
+                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      onPressed: findPeople,
+                      icon: const Icon(Icons.person_search),
+                      label: const Text('Find people'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...conversations.map((conversation) {
+                final profile =
+                    conversation['profile'] as Map<String, dynamic>;
+                final message =
+                    conversation['message'] as Map<String, dynamic>;
+
+                final name =
+                    (profile['display_name'] ?? 'INCO member').toString();
+                final content =
+                    (message['content'] ?? '').toString();
+
+                return Card(
+                  color: incoPanel,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: incoBlue,
+                      backgroundImage:
+                          (profile['avatar_url'] ?? '').toString().isNotEmpty
+                              ? NetworkImage(profile['avatar_url'].toString())
+                              : null,
+                      child:
+                          (profile['avatar_url'] ?? '').toString().isEmpty
+                              ? const Icon(Icons.person, color: Colors.white)
+                              : null,
+                    ),
+                    title: Text(
+                      name,
+                      style: const TextStyle(
+                        color: incoWhite,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    subtitle: Text(
+                      content,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: incoMuted),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                      color: incoBlue,
+                    ),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => IncoChatPage(
+                            user: widget.user,
+                            peer: {
+                              'id': conversation['peer_id'],
+                              ...profile,
+                            },
+                          ),
+                        ),
+                      );
+                      loadConversations();
+                    },
+                  ),
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FindIncoPeoplePage extends StatefulWidget {
+  final User user;
+
+  const FindIncoPeoplePage({super.key, required this.user});
+
+  @override
+  State<FindIncoPeoplePage> createState() => _FindIncoPeoplePageState();
+}
+
+class _FindIncoPeoplePageState extends State<FindIncoPeoplePage> {
+  final searchController = TextEditingController();
+  bool loading = false;
+  List<Map<String, dynamic>> people = [];
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> searchPeople() async {
+    final query = searchController.text.trim();
+
+    if (query.isEmpty) return;
+
+    setState(() => loading = true);
+
+    try {
+      final result = await supabase
+          .from('profiles')
+          .select('id, display_name, username, avatar_url')
+          .neq('id', widget.user.id)
+          .ilike('display_name', '%$query%')
+          .limit(30);
+
+      if (mounted) {
+        setState(() {
+          people = List<Map<String, dynamic>>.from(result);
+          loading = false;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Search failed: $error')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: incoBg,
+      appBar: AppBar(title: const Text('Find INCO members')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(
+              controller: searchController,
+              onSubmitted: (_) => searchPeople(),
+              decoration: InputDecoration(
+                hintText: 'Search by display name',
+                filled: true,
+                fillColor: incoPanel,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  onPressed: searchPeople,
+                  icon: const Icon(Icons.arrow_forward),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 15),
+            if (loading) const CircularProgressIndicator(),
+            Expanded(
+              child: ListView.builder(
+                itemCount: people.length,
+                itemBuilder: (context, index) {
+                  final person = people[index];
+                  final avatar =
+                      (person['avatar_url'] ?? '').toString();
+
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: incoBlue,
+                      backgroundImage:
+                          avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                      child: avatar.isEmpty
+                          ? const Icon(Icons.person, color: Colors.white)
+                          : null,
+                    ),
+                    title: Text(
+                      (person['display_name'] ?? 'INCO member').toString(),
+                    ),
+                    subtitle: Text(
+                      '@${person['username'] ?? 'member'}',
+                      style: const TextStyle(color: incoMuted),
+                    ),
+                    trailing: const Icon(
+                      Icons.chat_bubble_outline,
+                      color: incoBlue,
+                    ),
+                    onTap: () => Navigator.pop(context, person),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class IncoChatPage extends StatefulWidget {
+  final User user;
+  final Map<String, dynamic> peer;
+
+  const IncoChatPage({
+    super.key,
+    required this.user,
+    required this.peer,
+  });
+
+  @override
+  State<IncoChatPage> createState() => _IncoChatPageState();
+}
+
+class _IncoChatPageState extends State<IncoChatPage> {
+  final messageController = TextEditingController();
+  final scrollController = ScrollController();
+
+  List<Map<String, dynamic>> messages = [];
+  bool loading = true;
+  bool sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadMessages();
+  }
+
+  @override
+  void dispose() {
+    messageController.dispose();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> loadMessages() async {
+    try {
+      final sent = await supabase
+          .from('messages')
+          .select()
+          .eq('sender_id', widget.user.id)
+          .eq('receiver_id', widget.peer['id'])
+          .order('created_at');
+
+      final received = await supabase
+          .from('messages')
+          .select()
+          .eq('sender_id', widget.peer['id'])
+          .eq('receiver_id', widget.user.id)
+          .order('created_at');
+
+      final result = <Map<String, dynamic>>[
+        ...List<Map<String, dynamic>>.from(sent),
+        ...List<Map<String, dynamic>>.from(received),
+      ];
+
+      result.sort((a, b) =>
+          DateTime.parse(a['created_at'].toString()).compareTo(
+            DateTime.parse(b['created_at'].toString()),
+          ));
+
+      for (final message in result) {
+        if (message['receiver_id'] == widget.user.id &&
+            message['read_at'] == null) {
+          await supabase
+              .from('messages')
+              .update({
+                'read_at': DateTime.now().toUtc().toIso8601String(),
+              })
+              .eq('id', message['id'])
+              .eq('receiver_id', widget.user.id);
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          messages = result;
+          loading = false;
+        });
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (scrollController.hasClients) {
+            scrollController.jumpTo(
+              scrollController.position.maxScrollExtent,
+            );
+          }
+        });
+      }
+    } catch (error) {
+      debugPrint('INCO chat error: $error');
+      if (mounted) {
+        setState(() => loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not load messages: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> sendMessage() async {
+    final text = messageController.text.trim();
+
+    if (text.isEmpty || sending) return;
+
+    setState(() => sending = true);
+
+    try {
+      await supabase.from('messages').insert({
+        'sender_id': widget.user.id,
+        'receiver_id': widget.peer['id'],
+        'content': text,
+      });
+
+      messageController.clear();
+      await loadMessages();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Message could not be sent: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name =
+        (widget.peer['display_name'] ?? 'INCO member').toString();
+
+    return Scaffold(
+      backgroundColor: incoBg,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            const CircleAvatar(
+              radius: 18,
+              backgroundColor: incoBlue,
+              child: Icon(Icons.person, size: 20, color: Colors.white),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                name,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: loadMessages,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : messages.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Say hello and start your conversation!',
+                          style: TextStyle(color: incoMuted),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: scrollController,
+                        padding: const EdgeInsets.all(14),
+                        itemCount: messages.length,
+                        itemBuilder: (context, index) {
+                          final message = messages[index];
+                          final mine =
+                              message['sender_id'] == widget.user.id;
+
+                          return Align(
+                            alignment: mine
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: Container(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.of(context).size.width * 0.78,
+                              ),
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: mine ? incoBlue : incoPanel,
+                                borderRadius: BorderRadius.circular(16),
+                                border: mine
+                                    ? null
+                                    : Border.all(color: incoBorder),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    message['content'].toString(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  if (mine) ...[
+                                    const SizedBox(height: 4),
+                                    Icon(
+                                      message['read_at'] != null
+                                          ? Icons.done_all
+                                          : Icons.done,
+                                      size: 15,
+                                      color: Colors.white70,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              decoration: const BoxDecoration(
+                color: incoPanel,
+                border: Border(
+                  top: BorderSide(color: incoBorder),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: messageController,
+                      minLines: 1,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: 'Write a message...',
+                        filled: true,
+                        fillColor: incoBg,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(25),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onSubmitted: (_) => sendMessage(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: sending ? null : sendMessage,
+                    icon: sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.send),
+                    style: IconButton.styleFrom(
+                      backgroundColor: incoBlue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class CreatePostSheet extends StatefulWidget {
   final User user;
 
