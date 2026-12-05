@@ -2107,7 +2107,7 @@ int activeVideoIndex = 0;
     );
   }
 
-  Widget _postCard(Map<String, dynamic> post) {
+  Widget _postCard(Map<String, dynamic> post, int index) {
     final content = (post['content'] ?? '').toString();
     final mediaUrl = (post['media_url'] ?? '').toString();
     final mediaType = (post['media_type'] ?? '').toString();
