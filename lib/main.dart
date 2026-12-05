@@ -434,11 +434,7 @@ class _IncoShellState extends State<IncoShell> {
         );
 
       case 'messages':
-        return const SimplePage(
-          title: 'Messages',
-          message: 'Your INCO conversations will appear here.',
-          icon: Icons.chat_bubble_outline,
-        );
+  return MessagesPage(user: widget.user);
 
       case 'profile':
         return ProfilePage(
