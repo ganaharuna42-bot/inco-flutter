@@ -411,85 +411,99 @@ class _IncoShellState extends State<IncoShell> {
     }
   }
 
-  Widget pageFor(String key) {
-    switch (key) {
-      case 'home':
-        return FeedPage(
-          key: ValueKey('home_$feedRefreshKey'),
-          title: 'Home',
-          user: widget.user,
-        );
+ Widget pageFor(String key) {
+  switch (key) {
+    case 'home':
+      return FeedPage(
+        key: ValueKey('home_$feedRefreshKey'),
+        title: 'Home',
+        user: widget.user,
+      );
 
-      case 'community':
-        return FeedPage(
-          key: ValueKey('community_$feedRefreshKey'),
-          title: 'Community',
-          user: widget.user,
-        );
+    case 'community':
+      return FeedPage(
+        key: ValueKey('community_$feedRefreshKey'),
+        title: 'Community',
+        user: widget.user,
+      );
 
-      case 'daily':
-        return const SimplePage(
-          title: 'Daily',
-          message: 'Your daily tips, questions and challenges will appear here.',
-          icon: Icons.wb_sunny_outlined,
-        );
+    case 'inco_video':
+      return IncoVideoFeedPage(user: widget.user);
 
-      case 'messages':
-  return MessagesPage(user: widget.user);
+    case 'daily':
+      return const SimplePage(
+        title: 'Daily',
+        message: 'Your daily tips, questions and challenges will appear here.',
+        icon: Icons.wb_sunny_outlined,
+      );
 
-      case 'profile':
-        return ProfilePage(
-          user: widget.user,
-          onSignOut: signOut,
-        );
+    case 'messages':
+      return MessagesPage(user: widget.user);
 
-      default:
-        return const SimplePage(
-          title: 'INCO',
-          message: 'Welcome to INCO.',
-          icon: Icons.shield_rounded,
-        );
-    }
+    case 'profile':
+      return ProfilePage(
+        user: widget.user,
+        onSignOut: signOut,
+      );
+
+    default:
+      return const SimplePage(
+        title: 'INCO',
+        message: 'Welcome to INCO.',
+        icon: Icons.shield_rounded,
+      );
   }
-
+}
   NavigationDestination destinationFor(String key) {
-    switch (key) {
-      case 'home':
-        return const NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        );
-      case 'community':
-        return const NavigationDestination(
-          icon: Icon(Icons.groups_outlined),
-          selectedIcon: Icon(Icons.groups),
-          label: 'Community',
-        );
-      case 'daily':
-        return const NavigationDestination(
-          icon: Icon(Icons.wb_sunny_outlined),
-          label: 'Daily',
-        );
-      case 'messages':
-        return const NavigationDestination(
-          icon: Icon(Icons.chat_outlined),
-          selectedIcon: Icon(Icons.chat),
-          label: 'Messages',
-        );
-      case 'profile':
-        return const NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person),
-          label: 'Profile',
-        );
-      default:
-        return const NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          label: 'Home',
-        );
-    }
+  switch (key) {
+    case 'home':
+      return const NavigationDestination(
+        icon: Icon(Icons.home_outlined),
+        selectedIcon: Icon(Icons.home),
+        label: 'Home',
+      );
+
+    case 'community':
+      return const NavigationDestination(
+        icon: Icon(Icons.groups_outlined),
+        selectedIcon: Icon(Icons.groups),
+        label: 'Community',
+      );
+
+    case 'inco_video':
+      return const NavigationDestination(
+        icon: Icon(Icons.smart_display_outlined),
+        selectedIcon: Icon(Icons.smart_display),
+        label: 'INCO Video',
+      );
+
+    case 'daily':
+      return const NavigationDestination(
+        icon: Icon(Icons.wb_sunny_outlined),
+        label: 'Daily',
+      );
+
+    case 'messages':
+      return const NavigationDestination(
+        icon: Icon(Icons.chat_outlined),
+        selectedIcon: Icon(Icons.chat),
+        label: 'Messages',
+      );
+
+    case 'profile':
+      return const NavigationDestination(
+        icon: Icon(Icons.person_outline),
+        selectedIcon: Icon(Icons.person),
+        label: 'Profile',
+      );
+
+    default:
+      return const NavigationDestination(
+        icon: Icon(Icons.home_outlined),
+        label: 'Home',
+      );
   }
+}
 
 final availableTabs = [
   'home',
