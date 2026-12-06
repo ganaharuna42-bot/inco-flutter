@@ -2540,3 +2540,229 @@ class ProfilePage extends StatelessWidget {
     );
   }
 }
+class IncoVideoFeedPage extends StatefulWidget {
+  final User user;
+
+  const IncoVideoFeedPage({
+    super.key,
+    required this.user,
+  });
+
+  @override
+  State<IncoVideoFeedPage> createState() =>
+      _IncoVideoFeedPageState();
+}
+
+class _IncoVideoFeedPageState extends State<IncoVideoFeedPage> {
+  bool loading = true;
+  String? errorMessage;
+  List<Map<String, dynamic>> videos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadVideos();
+  }
+
+  Future<void> loadVideos() async {
+    if (mounted) {
+      setState(() {
+        loading = true;
+        errorMessage = null;
+      });
+    }
+
+    try {
+      final result = await supabase
+          .from('posts')
+          .select()
+          .eq('media_type', 'video')
+          .order('created_at', ascending: false)
+          .limit(50);
+
+      videos = List<Map<String, dynamic>>.from(result)
+          .where((post) =>
+              (post['media_url'] ?? '').toString().startsWith('http'))
+          .toList();
+    } catch (error) {
+      errorMessage = error.toString();
+    }
+
+    if (mounted) {
+      setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.shield_rounded,
+                    color: incoBlue,
+                    size: 27,
+                  ),
+                  const SizedBox(width: 9),
+                  const Expanded(
+                    child: Text(
+                      'INCO VIDEO',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: loadVideos,
+                    icon: const Icon(
+                      Icons.refresh,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: loading
+                  ? const Center(
+                      child: CircularProgressIndicator(),
+                    )
+                  : errorMessage != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(
+                              'Could not load videos.\n$errorMessage',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        )
+                      : videos.isEmpty
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(25),
+                                child: Text(
+                                  'No videos yet.\nBe the first to share a video on INCO!',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: loadVideos,
+                              child: ListView.builder(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(12),
+                                itemCount: videos.length,
+                                itemBuilder: (context, index) {
+                                  final post = videos[index];
+                                  final content =
+                                      (post['content'] ?? '').toString();
+
+                                  return Container(
+                                    margin: const EdgeInsets.only(
+                                      bottom: 22,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: incoPanel,
+                                      borderRadius:
+                                          BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: incoBorder,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.all(12),
+                                          child: Row(
+                                            children: [
+                                              const CircleAvatar(
+                                                backgroundColor: incoBlue,
+                                                child: Icon(
+                                                  Icons.person,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Text(
+                                                  'INCO creator',
+                                                  style: const TextStyle(
+                                                    color: incoWhite,
+                                                    fontWeight:
+                                                        FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                              const Icon(
+                                                Icons.public,
+                                                color: incoMuted,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        IncoVideoPlayer(
+                                          url: post['media_url'].toString(),
+                                          overlayText: (
+                                            post['video_overlay_text'] ??
+                                            ''
+                                          ).toString(),
+                                          position: (
+                                            post['video_overlay_position'] ??
+                                            'bottom'
+                                          ).toString(),
+                                          colorHex: (
+                                            post['video_overlay_color'] ??
+                                            '#FFFFFF'
+                                          ).toString(),
+                                          fontSize: (
+                                            post['video_overlay_size'] as num?
+                                          )?.toDouble() ?? 24,
+                                          caption: content,
+                                        ),
+                                        if (content.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.all(12),
+                                            child: Text(
+                                              content,
+                                              style: const TextStyle(
+                                                color: incoWhite,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
