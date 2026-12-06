@@ -2016,7 +2016,6 @@ class _FeedPageState extends State<FeedPage> {
   bool loading = true;
   String? errorMessage;
   List<Map<String, dynamic>> posts = [];
-int activeVideoIndex = 0;
 
   @override
   void initState() {
@@ -2044,7 +2043,9 @@ int activeVideoIndex = 0;
       errorMessage = error.toString();
     }
 
-    if (mounted) setState(() => loading = false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   @override
@@ -2068,10 +2069,13 @@ int activeVideoIndex = 0;
             style: TextStyle(color: incoMuted),
           ),
           const SizedBox(height: 20),
+
           if (loading)
             const Padding(
               padding: EdgeInsets.all(35),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(
+                child: CircularProgressIndicator(),
+              ),
             )
           else if (errorMessage != null)
             _errorView()
@@ -2085,10 +2089,9 @@ int activeVideoIndex = 0;
               ),
             )
           else
-  ...List.generate(posts.length, (index) {
-    return _postCard(posts[index], index);
-  }),
-            
+            ...List.generate(posts.length, (index) {
+              return _postCard(posts[index], index);
+            }),
         ],
       ),
     );
@@ -2097,7 +2100,11 @@ int activeVideoIndex = 0;
   Widget _errorView() {
     return Column(
       children: [
-        const Icon(Icons.cloud_off_outlined, size: 42, color: incoMuted),
+        const Icon(
+          Icons.cloud_off_outlined,
+          size: 42,
+          color: incoMuted,
+        ),
         const SizedBox(height: 12),
         const Text(
           'Could not load posts',
@@ -2107,7 +2114,10 @@ int activeVideoIndex = 0;
         Text(
           errorMessage ?? 'Unknown error',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: incoMuted, fontSize: 12),
+          style: const TextStyle(
+            color: incoMuted,
+            fontSize: 12,
+          ),
         ),
         const SizedBox(height: 12),
         OutlinedButton(
@@ -2140,7 +2150,10 @@ int activeVideoIndex = 0;
               children: [
                 const CircleAvatar(
                   backgroundColor: incoBlue,
-                  child: Icon(Icons.person, color: Colors.white),
+                  child: Icon(
+                    Icons.person,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -2149,7 +2162,9 @@ int activeVideoIndex = 0;
                     children: [
                       const Text(
                         'INCO member',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text(
                         'User ${userId.substring(0, userId.length > 8 ? 8 : userId.length)}',
@@ -2161,9 +2176,14 @@ int activeVideoIndex = 0;
                     ],
                   ),
                 ),
-                const Icon(Icons.public, color: incoMuted, size: 19),
+                const Icon(
+                  Icons.public,
+                  color: incoMuted,
+                  size: 19,
+                ),
               ],
             ),
+
             if (content.isNotEmpty) ...[
               const SizedBox(height: 14),
               Text(
@@ -2174,17 +2194,23 @@ int activeVideoIndex = 0;
                 ),
               ),
             ],
+
             if (mediaUrl.startsWith('http')) ...[
               const SizedBox(height: 12),
+
               if (mediaType == 'video')
-               IncoVideoPlayer(
-  url: mediaUrl,
-  overlayText: (post['video_overlay_text'] ?? '').toString(),
-  position: (post['video_overlay_position'] ?? 'bottom').toString(),
-  colorHex: (post['video_overlay_color'] ?? '#FFFFFF').toString(),
-  fontSize: (post['video_overlay_size'] as num?)?.toDouble() ?? 24,
-caption: content,
-)
+                IncoVideoPlayer(
+                  url: mediaUrl,
+                  overlayText:
+                      (post['video_overlay_text'] ?? '').toString(),
+                  position:
+                      (post['video_overlay_position'] ?? 'bottom').toString(),
+                  colorHex:
+                      (post['video_overlay_color'] ?? '#FFFFFF').toString(),
+                  fontSize:
+                      (post['video_overlay_size'] as num?)?.toDouble() ?? 24,
+                  caption: content,
+                )
               else
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -2204,8 +2230,10 @@ caption: content,
                   ),
                 ),
             ],
+
             const SizedBox(height: 12),
             const Divider(color: incoBorder),
+
             const Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
@@ -2220,13 +2248,18 @@ caption: content,
                 _PostAction(
                   icon: Icons.share_outlined,
                   label: 'Share',
-                
-                          );
-          },
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+ 
+  
 }class IncoVideoPlayer extends StatefulWidget {
   final String url;
   final String overlayText;
