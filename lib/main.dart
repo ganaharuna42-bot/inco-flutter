@@ -491,15 +491,17 @@ class _IncoShellState extends State<IncoShell> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final availableTabs = [
-      'home',
-      'community',
-      'daily',
-      'messages',
-      'profile',
-    ].where((key) => config.isEnabled(key)).toList();
+final availableTabs = [
+  'home',
+  'community',
+  'inco_video',
+  'daily',
+  'messages',
+  'profile',
+].where((key) {
+  if (key == 'inco_video') return true;
+  return config.isEnabled(key);
+}).toList();
 
     if (availableTabs.isEmpty) availableTabs.add('home');
     if (selectedIndex >= availableTabs.length) selectedIndex = 0;
