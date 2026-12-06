@@ -2438,6 +2438,166 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
     );
   }
 }
+
+class IncoLocalVideoPreview extends StatefulWidget {
+  final String path;
+  final String overlayText;
+  final String position;
+  final String colorHex;
+  final double fontSize;
+
+  const IncoLocalVideoPreview({
+    super.key,
+    required this.path,
+    this.overlayText = '',
+    this.position = 'bottom',
+    this.colorHex = '#FFFFFF',
+    this.fontSize = 24,
+  });
+
+  @override
+  State<IncoLocalVideoPreview> createState() =>
+      _IncoLocalVideoPreviewState();
+}
+
+class _IncoLocalVideoPreviewState
+    extends State<IncoLocalVideoPreview> {
+  late VideoPlayerController controller;
+  late Future<void> initializeFuture;
+
+  @override
+  void initState() {
+    super.initState();
+
+    controller = VideoPlayerController.file(
+      File(widget.path),
+    );
+
+    initializeFuture = controller.initialize().then((_) async {
+      await controller.setLooping(true);
+      await controller.setVolume(0);
+      await controller.play();
+    });
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Alignment get previewAlignment {
+    switch (widget.position) {
+      case 'top':
+        return Alignment.topCenter;
+      case 'center':
+        return Alignment.center;
+      default:
+        return Alignment.bottomCenter;
+    }
+  }
+
+  Color get previewColor {
+    try {
+      final hex = widget.colorHex.replaceFirst('#', '');
+      return Color(int.parse('FF$hex', radix: 16));
+    } catch (_) {
+      return Colors.white;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        color: Colors.black,
+        child: FutureBuilder<void>(
+          future: initializeFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState ==
+                ConnectionState.waiting) {
+              return const SizedBox(
+                height: 230,
+                child: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+
+            if (snapshot.hasError ||
+                !controller.value.isInitialized) {
+              return const SizedBox(
+                height: 230,
+                child: Center(
+                  child: Text(
+                    'Video preview unavailable',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              );
+            }
+
+            return GestureDetector(
+              onTap: () {
+                if (controller.value.isPlaying) {
+                  controller.pause();
+                } else {
+                  controller.play();
+                }
+                setState(() {});
+              },
+              child: AspectRatio(
+                aspectRatio: controller.value.aspectRatio,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    VideoPlayer(controller),
+
+                    Align(
+                      alignment: previewAlignment,
+                      child: Padding(
+                        padding: const EdgeInsets.all(15),
+                        child: Text(
+                          widget.overlayText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: previewColor,
+                            fontSize: widget.fontSize,
+                            fontWeight: FontWeight.bold,
+                            shadows: const [
+                              Shadow(
+                                color: Colors.black,
+                                blurRadius: 5,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const Positioned(
+                      top: 12,
+                      left: 12,
+                      child: Text(
+                        '🛡️ INCO',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
         
 class _PostAction extends StatelessWidget {
   final IconData icon;
