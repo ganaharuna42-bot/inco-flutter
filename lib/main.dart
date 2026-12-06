@@ -2260,7 +2260,7 @@ class _FeedPageState extends State<FeedPage> {
 
  
   
-}class IncoVideoPlayer extends StatefulWidget {
+class IncoVideoPlayer extends StatefulWidget {
   final String url;
   final String overlayText;
   final String position;
