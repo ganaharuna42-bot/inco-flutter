@@ -504,7 +504,8 @@ class _IncoShellState extends State<IncoShell> {
       );
   }
 }
-
+@override
+Widget build(BuildContext context) {
 final availableTabs = [
   'home',
   'community',
