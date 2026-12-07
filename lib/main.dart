@@ -1,3 +1,4 @@
+import 'package:gallery_saver_plus/gallery_saver.dart';
 import 'package:flutter/services.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -2847,6 +2848,40 @@ class IncoVideoFeedPage extends StatefulWidget {
 
 class _IncoVideoFeedPageState
     extends State<IncoVideoFeedPage> {
+bool savingVideo = false;
+
+Future<void> saveVideo(String url) async {
+  if (savingVideo) return;
+
+  setState(() => savingVideo = true);
+
+  try {
+    final success = await GallerySaver.saveVideo(
+      url,
+      albumName: 'INCO',
+    );
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success == true
+              ? 'Video saved to your phone gallery!'
+              : 'Could not save video. Try again.',
+        ),
+      ),
+    );
+  } catch (error) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Download failed: $error')),
+      );
+    }
+  } finally {
+    if (mounted) setState(() => savingVideo = false);
+  }
+}
   bool loading = true;
   String? errorMessage;
   List<Map<String, dynamic>> videos = [];
@@ -2854,12 +2889,17 @@ class _IncoVideoFeedPageState
   int currentIndex = 0;
 
   @override
-  void initState() {
-    super.initState();
-    pageController = PageController();
-    loadVideos();
-  }
+void dispose() {
+  pageController.dispose();
 
+  SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.edgeToEdge,
+  );
+
+  super.dispose();
+}
+ 
+ 
   Future<void> loadVideos() async {
     if (mounted) {
       setState(() {
