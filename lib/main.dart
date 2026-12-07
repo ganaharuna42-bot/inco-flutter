@@ -525,8 +525,17 @@ class _IncoShellState extends State<IncoShell> {
     }
 
     final announcement = config.announcement.trim();
+// VIDEO MUST USE ITS OWN FULL SCREEN
+final selectedKey = availableTabs[selectedIndex];
 
-    return Scaffold(
+if (selectedKey == 'inco_video') {
+  return Scaffold(
+    backgroundColor: Colors.black,
+    body: pageFor('inco_video'),
+  );
+}
+
+ return Scaffold(
       appBar: AppBar(
         title: const Row(
           children: [
