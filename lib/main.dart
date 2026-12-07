@@ -2462,7 +2462,9 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+     borderRadius: BorderRadius.circular(
+  widget.fullScreen ? 0 : 12,
+),
       child: Container(
         width: double.infinity,
         color: Colors.black,
