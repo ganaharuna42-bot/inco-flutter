@@ -2493,62 +2493,67 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
               );
             }
 
-            return GestureDetector(
-              onTap: () {
-                if (_controller.value.isPlaying) {
-                  _controller.pause();
-                } else {
-                  _controller.play();
-                }
-              },
-              child: AspectRatio(
-                aspectRatio: _controller.value.aspectRatio,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    VideoPlayer(_controller),
-                    Align(
-                      alignment: _alignment,
-                      child: Padding(
-                        padding: const EdgeInsets.all(15),
-                        child: Text(
-                          widget.overlayText,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: _overlayColor,
-                            fontSize: widget.fontSize,
-                            fontWeight: FontWeight.bold,
-                            shadows: const [
-                              Shadow(
-                                color: Colors.black,
-                                blurRadius: 5,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Positioned(
-                      top: 12,
-                      left: 12,
-                      child: Text(
-                        '🛡️ INCO',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+           
+return GestureDetector(
+  onTap: () {
+    if (_controller.value.isPlaying) {
+      _controller.pause();
+    } else {
+      _controller.play();
+    }
+    setState(() {});
+  },
+  child: SizedBox.expand(
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: _controller.value.size.width,
+            height: _controller.value.size.height,
+            child: VideoPlayer(_controller),
+          ),
         ),
-      ),
-    );
-  }
-}
+        Align(
+          alignment: _alignment,
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Text(
+              widget.overlayText,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _overlayColor,
+                fontSize: widget.fontSize,
+                fontWeight: FontWeight.bold,
+                shadows: const [
+                  Shadow(
+                    color: Colors.black,
+                    blurRadius: 5,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const Positioned(
+          top: 12,
+          left: 12,
+          child: Text(
+            '🛡️ INCO',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+          
+              
 
 class IncoLocalVideoPreview extends StatefulWidget {
   final String path;
