@@ -2537,7 +2537,8 @@ Widget _buildVideoContent() {
               );
             }
 
-           
+          
+
 return GestureDetector(
   onTap: () {
     if (_controller.value.isPlaying) {
@@ -2547,57 +2548,17 @@ return GestureDetector(
     }
     setState(() {});
   },
-  child: SizedBox.expand(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: _controller.value.size.width,
-            height: _controller.value.size.height,
-            child: VideoPlayer(_controller),
-          ),
+  child: widget.fullScreen
+      ? SizedBox.expand(
+          child: _buildVideoContent(),
+        )
+      : AspectRatio(
+          aspectRatio: _controller.value.aspectRatio,
+          child: _buildVideoContent(),
         ),
-        Align(
-          alignment: _alignment,
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Text(
-              widget.overlayText,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _overlayColor,
-                fontSize: widget.fontSize,
-                fontWeight: FontWeight.bold,
-                shadows: const [
-                  Shadow(
-                    color: Colors.black,
-                    blurRadius: 5,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const Positioned(
-          top: 12,
-          left: 12,
-          child: Text(
-            '🛡️ INCO',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
-    ),
-  ),
 );
 
-          
-              
+                     
 
 class IncoLocalVideoPreview extends StatefulWidget {
   final String path;
