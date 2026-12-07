@@ -712,7 +712,6 @@ bottomNavigationBar: SafeArea(
     ),
   ),
 ),
-
       
        
         
