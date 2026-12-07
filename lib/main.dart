@@ -510,6 +510,46 @@ class _IncoShellState extends State<IncoShell> {
       );
   }
 }
+
+
+IconData navIconFor(String key) {
+  switch (key) {
+    case 'home':
+      return Icons.home_rounded;
+    case 'community':
+      return Icons.groups_rounded;
+    case 'inco_video':
+      return Icons.play_circle_fill_rounded;
+    case 'daily':
+      return Icons.wb_sunny_rounded;
+    case 'messages':
+      return Icons.chat_bubble_rounded;
+    case 'profile':
+      return Icons.person_rounded;
+    default:
+      return Icons.home_rounded;
+  }
+}
+
+String navLabelFor(String key) {
+  switch (key) {
+    case 'home':
+      return 'Home';
+    case 'community':
+      return 'Groups';
+    case 'inco_video':
+      return 'Video';
+    case 'daily':
+      return 'Daily';
+    case 'messages':
+      return 'Chat';
+    case 'profile':
+      return 'Me';
+    default:
+      return 'Home';
+  }
+}
+
 @override
 Widget build(BuildContext context) {
 final availableTabs = [
