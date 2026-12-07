@@ -2839,6 +2839,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 }
+
 class IncoVideoFeedPage extends StatefulWidget {
   final User user;
 
@@ -2852,14 +2853,18 @@ class IncoVideoFeedPage extends StatefulWidget {
       _IncoVideoFeedPageState();
 }
 
-class _IncoVideoFeedPageState extends State<IncoVideoFeedPage> {
+class _IncoVideoFeedPageState
+    extends State<IncoVideoFeedPage> {
   bool loading = true;
   String? errorMessage;
   List<Map<String, dynamic>> videos = [];
+  late PageController pageController;
+  int currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    pageController = PageController();
     loadVideos();
   }
 
@@ -2881,186 +2886,341 @@ class _IncoVideoFeedPageState extends State<IncoVideoFeedPage> {
 
       videos = List<Map<String, dynamic>>.from(result)
           .where((post) =>
-              (post['media_url'] ?? '').toString().startsWith('http'))
+              (post['media_url'] ?? '')
+                  .toString()
+                  .startsWith('http'))
           .toList();
     } catch (error) {
       errorMessage = error.toString();
     }
 
     if (mounted) {
-      setState(() => loading = false);
+      setState(() {
+        loading = false;
+        currentIndex = 0;
+      });
     }
+  }
+
+  @override
+  void dispose() {
+    pageController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
+      body: loading
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: incoBlue,
               ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.shield_rounded,
-                    color: incoBlue,
-                    size: 27,
-                  ),
-                  const SizedBox(width: 9),
-                  const Expanded(
+            )
+          : errorMessage != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
                     child: Text(
-                      'INCO VIDEO',
-                      style: TextStyle(
+                      'Could not load videos.\n$errorMessage',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: loadVideos,
-                    icon: const Icon(
-                      Icons.refresh,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: loading
-                  ? const Center(
-                      child: CircularProgressIndicator(),
-                    )
-                  : errorMessage != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Text(
-                              'Could not load videos.\n$errorMessage',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                              ),
+                )
+              : videos.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment:
+                            MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.play_circle_outline,
+                            color: Colors.white,
+                            size: 65,
+                          ),
+                          const SizedBox(height: 15),
+                          const Text(
+                            'No videos yet',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                        )
-                      : videos.isEmpty
-                          ? const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(25),
-                                child: Text(
-                                  'No videos yet.\nBe the first to share a video on INCO!',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : RefreshIndicator(
-                              onRefresh: loadVideos,
-                              child: ListView.builder(
-                                physics:
-                                    const AlwaysScrollableScrollPhysics(),
-                                padding: const EdgeInsets.all(12),
-                                itemCount: videos.length,
-                                itemBuilder: (context, index) {
-                                  final post = videos[index];
-                                  final content =
-                                      (post['content'] ?? '').toString();
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Be the first to share a video!',
+                            style: TextStyle(
+                              color: Colors.white70,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          IconButton(
+                            onPressed: loadVideos,
+                            icon: const Icon(
+                              Icons.refresh,
+                              color: incoBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Stack(
+                      children: [
+                        PageView.builder(
+                          controller: pageController,
+                          scrollDirection: Axis.vertical,
+                          itemCount: videos.length,
+                          onPageChanged: (index) {
+                            setState(() {
+                              currentIndex = index;
+                            });
+                          },
+                          itemBuilder: (context, index) {
+                            final post = videos[index];
+                            final content =
+                                (post['content'] ?? '')
+                                    .toString();
 
-                                  return Container(
-                                    margin: const EdgeInsets.only(
-                                      bottom: 22,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: incoPanel,
-                                      borderRadius:
-                                          BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: incoBorder,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                            return Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                IncoVideoPlayer(
+                                  key: ValueKey(
+                                    post['id'] ?? index,
+                                  ),
+                                  url: post['media_url']
+                                      .toString(),
+                                  overlayText: (
+                                    post['video_overlay_text'] ??
+                                    ''
+                                  ).toString(),
+                                  position: (
+                                    post['video_overlay_position'] ??
+                                    'bottom'
+                                  ).toString(),
+                                  colorHex: (
+                                    post['video_overlay_color'] ??
+                                    '#FFFFFF'
+                                  ).toString(),
+                                  fontSize: (
+                                    post['video_overlay_size']
+                                    as num?
+                                  )?.toDouble() ?? 24,
+                                  caption: content,
+                                  isActive:
+                                      index == currentIndex,
+                                  fullScreen: true,
+                                ),
+
+                                Positioned(
+                                  top: 12,
+                                  left: 16,
+                                  right: 16,
+                                  child: SafeArea(
+                                    child: Row(
                                       children: [
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.all(12),
-                                          child: Row(
-                                            children: [
-                                              const CircleAvatar(
-                                                backgroundColor: incoBlue,
-                                                child: Icon(
-                                                  Icons.person,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: Text(
-                                                  'INCO creator',
-                                                  style: const TextStyle(
-                                                    color: incoWhite,
-                                                    fontWeight:
-                                                        FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                              const Icon(
-                                                Icons.public,
-                                                color: incoMuted,
-                                              ),
-                                            ],
+                                        const Text(
+                                          '🛡️ INCO',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 21,
+                                            fontWeight:
+                                                FontWeight.bold,
                                           ),
                                         ),
-                                        IncoVideoPlayer(
-                                          url: post['media_url'].toString(),
-                                          overlayText: (
-                                            post['video_overlay_text'] ??
-                                            ''
-                                          ).toString(),
-                                          position: (
-                                            post['video_overlay_position'] ??
-                                            'bottom'
-                                          ).toString(),
-                                          colorHex: (
-                                            post['video_overlay_color'] ??
-                                            '#FFFFFF'
-                                          ).toString(),
-                                          fontSize: (
-                                            post['video_overlay_size'] as num?
-                                          )?.toDouble() ?? 24,
-                                          caption: content,
-                                        ),
-                                        if (content.isNotEmpty)
-                                          Padding(
-                                            padding: const EdgeInsets.all(12),
-                                            child: Text(
-                                              content,
-                                              style: const TextStyle(
-                                                color: incoWhite,
-                                                fontSize: 15,
+                                        const Spacer(),
+                                        TextButton.icon(
+                                          onPressed: () {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'INCO LIVE is coming next.',
+                                                ),
                                               ),
+                                            );
+                                          },
+                                          icon: const Icon(
+                                            Icons
+                                                .sensors_rounded,
+                                            color: Colors.white,
+                                          ),
+                                          label: const Text(
+                                            'LIVE',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontWeight:
+                                                  FontWeight.bold,
                                             ),
                                           ),
+                                          style: TextButton.styleFrom(
+                                            backgroundColor:
+                                                incoBlue,
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  );
-                                },
-                              ),
-                            ),
+                                  ),
+                                ),
+
+                                Positioned(
+                                  right: 10,
+                                  bottom: 105,
+                                  child: Column(
+                                    children: [
+                                      _VideoFeedAction(
+                                        icon: Icons.favorite,
+                                        label: 'Like',
+                                        onTap: () {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Like feature is next.',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 22),
+                                      _VideoFeedAction(
+                                        icon: Icons.comment,
+                                        label: 'Comment',
+                                        onTap: () {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Comments are coming next.',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 22),
+                                      _VideoFeedAction(
+                                        icon: Icons.share,
+                                        label: 'Share',
+                                        onTap: () {
+                                          Clipboard.setData(
+                                            ClipboardData(
+                                              text: post['media_url']
+                                                  .toString(),
+                                            ),
+                                          );
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Video link copied.',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 22),
+                                      _VideoFeedAction(
+                                        icon: Icons.card_giftcard,
+                                        label: 'Gift',
+                                        onTap: () {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'INCO Gifts are coming next.',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                Positioned(
+                                  left: 16,
+                                  right: 75,
+                                  bottom: 28,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'INCO creator',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight:
+                                              FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                      if (content.isNotEmpty) ...[
+                                        const SizedBox(height: 7),
+                                        Text(
+                                          content,
+                                          maxLines: 3,
+                                          overflow:
+                                              TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+    );
+  }
+}
+
+class _VideoFeedAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _VideoFeedAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: Colors.white,
+            size: 31,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
