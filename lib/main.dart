@@ -2495,6 +2495,7 @@ Widget _buildVideoContent() {
 
           
 
+
 return GestureDetector(
   onTap: () {
     if (_controller.value.isPlaying) {
@@ -2513,6 +2514,12 @@ return GestureDetector(
           child: _buildVideoContent(),
         ),
 );
+          },
+        ),
+      ),
+    );
+  }
+}
 
                      
 
