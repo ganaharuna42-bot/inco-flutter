@@ -637,11 +637,20 @@ final availableTabs = [
             child: IndexedStack(
               index: selectedIndex,
               children: availableTabs.map(pageFor).toList(),
+                        
+    ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      }),
+    ),
+  ),
+),
+
       
+       
 bottomNavigationBar: SafeArea(
   top: false,
   child: Container(
