@@ -11,12 +11,14 @@ const String supabaseUrl =
 const String supabaseKey =
     'sb_publishable_GgUFgvk2DLQx_w2Jzbbkpw_kcix85oQ';
 
-const Color incoBg = Color(0xFF080D18);
-const Color incoPanel = Color(0xFF101A2C);
-const Color incoBlue = Color(0xFF1678DB);
-const Color incoWhite = Color(0xFFEDF3FF);
-const Color incoMuted = Color(0xFF9EB0C9);
-const Color incoBorder = Color(0xFF263B5C);
+
+const Color incoBg = Color(0xFF050505);
+const Color incoPanel = Color(0xFF151515);
+const Color incoBlue = Color(0xFFFF2633);
+const Color incoWhite = Color(0xFFFFFFFF);
+const Color incoMuted = Color(0xFFAAAAAA);
+const Color incoBorder = Color(0xFF303030);
+
 
 const int maxMediaSize = 30 * 1024 * 1024;
 
