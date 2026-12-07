@@ -2833,73 +2833,58 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-class IncoVideoFeedPage extends StatefulWidget {
-  final User user;
-
-  const IncoVideoFeedPage({
-    super.key,
-    required this.user,
-  });
-
-  @override
-  State<IncoVideoFeedPage> createState() =>
-      _IncoVideoFeedPageState();
-}
 
 class _IncoVideoFeedPageState
     extends State<IncoVideoFeedPage> {
-bool savingVideo = false;
-
-Future<void> saveVideo(String url) async {
-  if (savingVideo) return;
-
-  setState(() => savingVideo = true);
-
-  try {
-    final success = await GallerySaver.saveVideo(
-      url,
-      albumName: 'INCO',
-    );
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success == true
-              ? 'Video saved to your phone gallery!'
-              : 'Could not save video. Try again.',
-        ),
-      ),
-    );
-  } catch (error) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Download failed: $error')),
-      );
-    }
-  } finally {
-    if (mounted) setState(() => savingVideo = false);
-  }
-}
+  bool savingVideo = false;
   bool loading = true;
   String? errorMessage;
   List<Map<String, dynamic>> videos = [];
   late PageController pageController;
   int currentIndex = 0;
 
-   @override
-  void dispose() {
-    pageController.dispose();
-
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
-    );
-
-    super.dispose();
+  @override
+  void initState() {
+    super.initState();
+    pageController = PageController();
+    loadVideos();
   }
- 
- 
+
+  Future<void> saveVideo(String url) async {
+    if (savingVideo) return;
+
+    setState(() => savingVideo = true);
+
+    try {
+      final success = await GallerySaver.saveVideo(
+        url,
+        albumName: 'INCO',
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success == true
+                ? 'Video saved to your phone gallery!'
+                : 'Could not save video. Try again.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Download failed: $error')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => savingVideo = false);
+      }
+    }
+  }
+
   Future<void> loadVideos() async {
     if (mounted) {
       setState(() {
@@ -2937,6 +2922,11 @@ Future<void> saveVideo(String url) async {
   @override
   void dispose() {
     pageController.dispose();
+
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+    );
+
     super.dispose();
   }
 
@@ -3049,6 +3039,7 @@ Future<void> saveVideo(String url) async {
                                   fullScreen: true,
                                 ),
 
+                                // TOP HEADER
                                 Positioned(
                                   top: 12,
                                   left: 16,
@@ -3079,8 +3070,7 @@ Future<void> saveVideo(String url) async {
                                             );
                                           },
                                           icon: const Icon(
-                                            Icons
-                                                .sensors_rounded,
+                                            Icons.sensors_rounded,
                                             color: Colors.white,
                                           ),
                                           label: const Text(
@@ -3092,8 +3082,7 @@ Future<void> saveVideo(String url) async {
                                             ),
                                           ),
                                           style: TextButton.styleFrom(
-                                            backgroundColor:
-                                                incoBlue,
+                                            backgroundColor: incoBlue,
                                           ),
                                         ),
                                       ],
@@ -3101,6 +3090,7 @@ Future<void> saveVideo(String url) async {
                                   ),
                                 ),
 
+                                // RIGHT SIDE ACTIONS
                                 Positioned(
                                   right: 10,
                                   bottom: 105,
@@ -3158,7 +3148,6 @@ Future<void> saveVideo(String url) async {
                                           );
                                         },
                                       ),
-
                                       const SizedBox(height: 22),
                                       _VideoFeedAction(
                                         icon: Icons.download_rounded,
@@ -3167,7 +3156,6 @@ Future<void> saveVideo(String url) async {
                                           post['media_url'].toString(),
                                         ),
                                       ),
-
                                       const SizedBox(height: 22),
                                       _VideoFeedAction(
                                         icon: Icons.card_giftcard,
@@ -3183,17 +3171,11 @@ Future<void> saveVideo(String url) async {
                                           );
                                         },
                                       ),
+                                    ],
+                                  ),
+                                ),
 
-
-
-
-
-
- 
-                                    
-                                  
-                                
-
+                                // CREATOR AND CAPTION
                                 Positioned(
                                   left: 16,
                                   right: 75,
@@ -3236,6 +3218,7 @@ Future<void> saveVideo(String url) async {
     );
   }
 }
+
 
 class _VideoFeedAction extends StatelessWidget {
   final IconData icon;
