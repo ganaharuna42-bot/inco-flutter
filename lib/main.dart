@@ -3148,9 +3148,8 @@ void dispose() {
                                                   .toString(),
                                             ),
                                           );
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
                                             const SnackBar(
                                               content: Text(
                                                 'Video link copied.',
@@ -3159,14 +3158,23 @@ void dispose() {
                                           );
                                         },
                                       ),
+
+                                      const SizedBox(height: 22),
+                                      _VideoFeedAction(
+                                        icon: Icons.download_rounded,
+                                        label: 'Save',
+                                        onTap: () => saveVideo(
+                                          post['media_url'].toString(),
+                                        ),
+                                      ),
+
                                       const SizedBox(height: 22),
                                       _VideoFeedAction(
                                         icon: Icons.card_giftcard,
                                         label: 'Gift',
                                         onTap: () {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
                                             const SnackBar(
                                               content: Text(
                                                 'INCO Gifts are coming next.',
@@ -3175,9 +3183,16 @@ void dispose() {
                                           );
                                         },
                                       ),
-                                    ],
-                                  ),
-                                ),
+
+
+
+
+
+
+ 
+                                    
+                                  
+                                
 
                                 Positioned(
                                   left: 16,
