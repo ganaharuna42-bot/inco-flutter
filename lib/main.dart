@@ -601,19 +601,81 @@ final availableTabs = [
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => selectedIndex = index);
-        },
-        backgroundColor: incoPanel,
-        indicatorColor: incoBlue.withValues(alpha: 0.22),
-        destinations: availableTabs.map(destinationFor).toList(),
+      
+bottomNavigationBar: SafeArea(
+  top: false,
+  child: Container(
+    height: 70,
+    padding: const EdgeInsets.symmetric(
+      horizontal: 3,
+      vertical: 5,
+    ),
+    decoration: const BoxDecoration(
+      color: Color(0xFF101010),
+      border: Border(
+        top: BorderSide(
+          color: Color(0xFF303030),
+          width: 0.7,
+        ),
       ),
-    );
-  }
-}
+    ),
+    child: Row(
+      children: List.generate(availableTabs.length, (index) {
+        final key = availableTabs[index];
+        final selected = selectedIndex == index;
 
+        return Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              setState(() => selectedIndex = index);
+            },
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? incoBlue.withValues(alpha: 0.16)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(
+                    navIconFor(key),
+                    size: 23,
+                    color: selected ? incoBlue : Colors.white70,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  navLabelFor(key),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: selected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: selected ? incoBlue : Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
+
+      
+       
+        
 
 class MessagesPage extends StatefulWidget {
   final User user;
