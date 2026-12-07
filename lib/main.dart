@@ -2096,29 +2096,39 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Future<void> loadPosts() async {
-    if (mounted) {
-      setState(() {
-        loading = true;
-        errorMessage = null;
-      });
-    }
-
-    try {
-      final result = await supabase
-          .from('posts')
-          .select()
-          .order('created_at', ascending: false)
-          .limit(50);
-
-      posts = List<Map<String, dynamic>>.from(result);
-    } catch (error) {
-      errorMessage = error.toString();
-    }
-
-    if (mounted) {
-      setState(() => loading = false);
-    }
+  if (mounted) {
+    setState(() {
+      loading = true;
+      errorMessage = null;
+    });
   }
+
+  try {
+    var query = supabase
+        .from('posts')
+        .select();
+
+    // Community should not display video posts.
+    if (widget.title == 'Community') {
+      query = query.or(
+        'media_type.is.null,media_type.neq.video',
+      );
+    }
+
+    final result = await query
+        .order('created_at', ascending: false)
+        .limit(50);
+
+    posts = List<Map<String, dynamic>>.from(result);
+  } catch (error) {
+    errorMessage = error.toString();
+  }
+
+  if (mounted) {
+    setState(() => loading = false);
+  }
+}
+     
 
   @override
   Widget build(BuildContext context) {
