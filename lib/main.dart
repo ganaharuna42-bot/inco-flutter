@@ -85,9 +85,13 @@ class IncoApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: incoBg,
         colorScheme: const ColorScheme.dark(
-          primary: incoBlue,
-          surface: incoPanel,
-        ),
+  primary: incoBlue,
+  secondary: Color(0xFFFF5962),
+  surface: incoPanel,
+),
+          
+         
+       
         appBarTheme: const AppBarTheme(
           backgroundColor: incoBg,
           foregroundColor: incoWhite,
