@@ -2374,6 +2374,7 @@ class IncoVideoPlayer extends StatefulWidget {
   final String colorHex;
   final double fontSize;
   final String caption;
+final bool fullScreen;
   final bool isActive;
 
   const IncoVideoPlayer({
@@ -2384,6 +2385,7 @@ class IncoVideoPlayer extends StatefulWidget {
     this.colorHex = '#FFFFFF',
     this.fontSize = 24,
     this.caption = '',
+    this.fullScreen = false,
     this.isActive = true,
   });
 
