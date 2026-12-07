@@ -352,6 +352,7 @@ class _WelcomePageState extends State<WelcomePage> {
   }
 }
 
+
 class IncoShell extends StatefulWidget {
   final User user;
 
@@ -412,160 +413,116 @@ class _IncoShellState extends State<IncoShell> {
     if (published == true && mounted) {
       setState(() => feedRefreshKey++);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your post has been published!')),
+        const SnackBar(
+          content: Text('Your post has been published!'),
+        ),
       );
     }
   }
 
- Widget pageFor(String key) {
-  switch (key) {
-    case 'home':
-      return FeedPage(
-        key: ValueKey('home_$feedRefreshKey'),
-        title: 'Home',
-        user: widget.user,
-      );
+  Widget pageFor(String key) {
+    switch (key) {
+      case 'home':
+        return FeedPage(
+          key: ValueKey('home_$feedRefreshKey'),
+          title: 'Home',
+          user: widget.user,
+        );
 
-    case 'community':
-      return FeedPage(
-        key: ValueKey('community_$feedRefreshKey'),
-        title: 'Community',
-        user: widget.user,
-      );
+      case 'community':
+        return FeedPage(
+          key: ValueKey('community_$feedRefreshKey'),
+          title: 'Community',
+          user: widget.user,
+        );
 
-    case 'inco_video':
-      return IncoVideoFeedPage(user: widget.user);
+      case 'inco_video':
+        return IncoVideoFeedPage(user: widget.user);
 
-    case 'daily':
-      return const SimplePage(
-        title: 'Daily',
-        message: 'Your daily tips, questions and challenges will appear here.',
-        icon: Icons.wb_sunny_outlined,
-      );
+      case 'daily':
+        return const SimplePage(
+          title: 'Daily',
+          message: 'Your daily tips, questions and challenges will appear here.',
+          icon: Icons.wb_sunny_outlined,
+        );
 
-    case 'messages':
-      return MessagesPage(user: widget.user);
+      case 'messages':
+        return MessagesPage(user: widget.user);
 
-    case 'profile':
-      return ProfilePage(
-        user: widget.user,
-        onSignOut: signOut,
-      );
+      case 'profile':
+        return ProfilePage(
+          user: widget.user,
+          onSignOut: signOut,
+        );
 
-    default:
-      return const SimplePage(
-        title: 'INCO',
-        message: 'Welcome to INCO.',
-        icon: Icons.shield_rounded,
-      );
+      default:
+        return const SimplePage(
+          title: 'INCO',
+          message: 'Welcome to INCO.',
+          icon: Icons.shield_rounded,
+        );
+    }
   }
-}
-  NavigationDestination destinationFor(String key) {
-  switch (key) {
-    case 'home':
-      return const NavigationDestination(
-        icon: Icon(Icons.home_outlined),
-        selectedIcon: Icon(Icons.home),
-        label: 'Home',
-      );
 
-    case 'community':
-      return const NavigationDestination(
-        icon: Icon(Icons.groups_outlined),
-        selectedIcon: Icon(Icons.groups),
-        label: 'Community',
-      );
-
-    case 'inco_video':
-      return const NavigationDestination(
-        icon: Icon(Icons.smart_display_outlined),
-        selectedIcon: Icon(Icons.smart_display),
-        label: 'INCO Video',
-      );
-
-    case 'daily':
-      return const NavigationDestination(
-        icon: Icon(Icons.wb_sunny_outlined),
-        label: 'Daily',
-      );
-
-    case 'messages':
-      return const NavigationDestination(
-        icon: Icon(Icons.chat_outlined),
-        selectedIcon: Icon(Icons.chat),
-        label: 'Messages',
-      );
-
-    case 'profile':
-      return const NavigationDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person),
-        label: 'Profile',
-      );
-
-    default:
-      return const NavigationDestination(
-        icon: Icon(Icons.home_outlined),
-        label: 'Home',
-      );
+  IconData navIconFor(String key) {
+    switch (key) {
+      case 'home':
+        return Icons.home_rounded;
+      case 'community':
+        return Icons.groups_rounded;
+      case 'inco_video':
+        return Icons.play_circle_fill_rounded;
+      case 'daily':
+        return Icons.wb_sunny_rounded;
+      case 'messages':
+        return Icons.chat_bubble_rounded;
+      case 'profile':
+        return Icons.person_rounded;
+      default:
+        return Icons.home_rounded;
+    }
   }
-}
 
-
-IconData navIconFor(String key) {
-  switch (key) {
-    case 'home':
-      return Icons.home_rounded;
-    case 'community':
-      return Icons.groups_rounded;
-    case 'inco_video':
-      return Icons.play_circle_fill_rounded;
-    case 'daily':
-      return Icons.wb_sunny_rounded;
-    case 'messages':
-      return Icons.chat_bubble_rounded;
-    case 'profile':
-      return Icons.person_rounded;
-    default:
-      return Icons.home_rounded;
+  String navLabelFor(String key) {
+    switch (key) {
+      case 'home':
+        return 'Home';
+      case 'community':
+        return 'Groups';
+      case 'inco_video':
+        return 'Video';
+      case 'daily':
+        return 'Daily';
+      case 'messages':
+        return 'Chat';
+      case 'profile':
+        return 'Me';
+      default:
+        return 'Home';
+    }
   }
-}
 
-String navLabelFor(String key) {
-  switch (key) {
-    case 'home':
-      return 'Home';
-    case 'community':
-      return 'Groups';
-    case 'inco_video':
-      return 'Video';
-    case 'daily':
-      return 'Daily';
-    case 'messages':
-      return 'Chat';
-    case 'profile':
-      return 'Me';
-    default:
-      return 'Home';
-  }
-}
+  @override
+  Widget build(BuildContext context) {
+    final availableTabs = [
+      'home',
+      'community',
+      'inco_video',
+      'daily',
+      'messages',
+      'profile',
+    ].where((key) {
+      if (key == 'inco_video') return true;
+      return config.isEnabled(key);
+    }).toList();
 
-@override
-Widget build(BuildContext context) {
-final availableTabs = [
-  'home',
-  'community',
-  'inco_video',
-  'daily',
-  'messages',
-  'profile',
-].where((key) {
-  if (key == 'inco_video') return true;
-  return config.isEnabled(key);
-}).toList();
+    if (availableTabs.isEmpty) {
+      availableTabs.add('home');
+    }
 
-    if (availableTabs.isEmpty) availableTabs.add('home');
-    if (selectedIndex >= availableTabs.length) selectedIndex = 0;
+    if (selectedIndex >= availableTabs.length) {
+      selectedIndex = 0;
+    }
 
     final announcement = config.announcement.trim();
 
@@ -637,93 +594,83 @@ final availableTabs = [
             child: IndexedStack(
               index: selectedIndex,
               children: availableTabs.map(pageFor).toList(),
-                        
-    ),
-                ),
-              ],
             ),
           ),
-        );
-      }),
-    ),
-  ),
-),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 70,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 3,
+            vertical: 5,
+          ),
+          decoration: const BoxDecoration(
+            color: Color(0xFF101010),
+            border: Border(
+              top: BorderSide(
+                color: Color(0xFF303030),
+                width: 0.7,
+              ),
+            ),
+          ),
+          child: Row(
+            children: List.generate(availableTabs.length, (index) {
+              final key = availableTabs[index];
+              final selected = selectedIndex == index;
 
-      
-       
-bottomNavigationBar: SafeArea(
-  top: false,
-  child: Container(
-    height: 70,
-    padding: const EdgeInsets.symmetric(
-      horizontal: 3,
-      vertical: 5,
-    ),
-    decoration: const BoxDecoration(
-      color: Color(0xFF101010),
-      border: Border(
-        top: BorderSide(
-          color: Color(0xFF303030),
-          width: 0.7,
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    setState(() => selectedIndex = index);
+                  },
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? incoBlue.withValues(alpha: 0.16)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Icon(
+                          navIconFor(key),
+                          size: 23,
+                          color: selected ? incoBlue : Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        navLabelFor(key),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: selected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          color: selected ? incoBlue : Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
       ),
-    ),
-    child: Row(
-      children: List.generate(availableTabs.length, (index) {
-        final key = availableTabs[index];
-        final selected = selectedIndex == index;
-
-        return Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              setState(() => selectedIndex = index);
-            },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? incoBlue.withValues(alpha: 0.16)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    navIconFor(key),
-                    size: 23,
-                    color: selected ? incoBlue : Colors.white70,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  navLabelFor(key),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: selected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    color: selected ? incoBlue : Colors.white70,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
-    ),
-  ),
-),
-      
-       
-        
+    );
+  }
+}
 
 class MessagesPage extends StatefulWidget {
   final User user;
