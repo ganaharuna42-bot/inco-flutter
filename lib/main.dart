@@ -2888,16 +2888,16 @@ Future<void> saveVideo(String url) async {
   late PageController pageController;
   int currentIndex = 0;
 
-  @override
-void dispose() {
-  pageController.dispose();
+   @override
+  void dispose() {
+    pageController.dispose();
 
-  SystemChrome.setEnabledSystemUIMode(
-    SystemUiMode.edgeToEdge,
-  );
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+    );
 
-  super.dispose();
-}
+    super.dispose();
+  }
  
  
   Future<void> loadVideos() async {
