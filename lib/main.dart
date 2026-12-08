@@ -348,11 +348,17 @@ class _WelcomePageState extends State<WelcomePage> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
         ),
-      ),
-    );
-  }
-}
-
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
+      
+    
 
 class IncoShell extends StatefulWidget {
   final User user;
@@ -450,13 +456,13 @@ class _IncoShellState extends State<IncoShell> {
       case 'daily':
   return DailyPage(user: widget.user);
   
-        
+        );
           
         
 
       case 'messages':
         return MessagesPage(user: widget.user);
-
+              );
       case 'profile':
         return ProfilePage(
           user: widget.user,
@@ -1219,14 +1225,18 @@ class _MessagesPageState extends State<MessagesPage> {
                 )
               else
                 ...filtered.map(conversationTile),
-            ],
+            ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
+        );
+      }),
+    ),
+  ),
+),
+          
+             
 
 class FindIncoPeoplePage extends StatefulWidget {
   final User user;
@@ -2087,14 +2097,17 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
               textAlign: TextAlign.center,
               style: TextStyle(color: incoMuted, fontSize: 12),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
           
-             
+            
                              
 class IncoFullScreenVideoPage extends StatefulWidget {
   final String url;
