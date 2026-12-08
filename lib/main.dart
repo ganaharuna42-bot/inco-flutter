@@ -1559,13 +1559,30 @@ class _IncoChatPageState extends State<IncoChatPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text(
-                                    message['content'].toString(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 15,
-                                    ),
-                                  ),
+  Text(
+    message['content'].toString(),
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 15,
+    ),
+  ),
+
+  const SizedBox(height: 5),
+
+  Text(
+    DateTime.parse(
+      message['created_at'].toString(),
+    ).toLocal().toString().substring(11, 16),
+    style: const TextStyle(
+      color: Colors.white70,
+      fontSize: 10,
+    ),
+  ),
+                                  
+                                    
+ 
+  
+                           
                                   if (mine) ...[
                                     const SizedBox(height: 4),
                                     Icon(
