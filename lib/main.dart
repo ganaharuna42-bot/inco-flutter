@@ -326,10 +326,7 @@ class _WelcomePageState extends State<WelcomePage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
+      
   Widget _field({
     required TextEditingController controller,
     required String label,
@@ -348,18 +345,12 @@ class _WelcomePageState extends State<WelcomePage> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
         ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
-    ),
-  ),
-),
-      
-    
-
+                      ),
+    );
+  }
+}
+ 
+             
 class IncoShell extends StatefulWidget {
   final User user;
 
