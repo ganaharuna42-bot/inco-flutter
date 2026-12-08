@@ -691,15 +691,7 @@ if (selectedKey == 'inco_video') {
                     ],
                   ),
                 ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-
-
+              
 class MessagesPage extends StatefulWidget {
   final User user;
 
