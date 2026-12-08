@@ -694,13 +694,18 @@ if (selectedKey == 'inco_video') {
                               ? FontWeight.bold
                               : FontWeight.normal,
                           color: selected ? incoBlue : Colors.white70,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              
+                                        ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MessagesPage extends StatefulWidget {
+                          
   final User user;
 
   const MessagesPage({super.key, required this.user});
