@@ -702,7 +702,7 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> {
-  bool loading = true;
+  bool loading = true;()
 
   List<Map<String, dynamic>> conversations = [];
 
