@@ -448,11 +448,11 @@ class _IncoShellState extends State<IncoShell> {
   );
 
       case 'daily':
-        return const SimplePage(
-          title: 'Daily',
-          message: 'Your daily tips, questions and challenges will appear here.',
-          icon: Icons.wb_sunny_outlined,
-        );
+  return DailyPage(user: widget.user);
+  
+        
+          
+        
 
       case 'messages':
         return MessagesPage(user: widget.user);
@@ -2783,7 +2783,389 @@ class SimplePage extends StatelessWidget {
     );
   }
 }
+class DailyPage extends StatefulWidget {
+  final User user;
 
+  const DailyPage({super.key, required this.user});
+
+  @override
+  State<DailyPage> createState() => _DailyPageState();
+}
+
+class _DailyPageState extends State<DailyPage> {
+  final supabase = Supabase.instance.client;
+
+  bool loading = true;
+  bool submitting = false;
+
+  String? errorMessage;
+  String? myVote;
+
+  Map<String, dynamic>? question;
+  List<Map<String, dynamic>> options = [];
+  Map<String, int> voteCounts = {};
+
+  int get totalVotes =>
+      voteCounts.values.fold(0, (sum, count) => sum + count);
+
+  @override
+  void initState() {
+    super.initState();
+    loadDaily();
+  }
+
+  Future<void> loadDaily() async {
+    setState(() {
+      loading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final result = await supabase
+          .from('daily_questions')
+          .select('id, question, category, active_date')
+          .eq('is_active', true)
+          .order('active_date', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (result == null) {
+        setState(() {
+          question = null;
+          options = [];
+          loading = false;
+        });
+        return;
+      }
+
+      final questionId = result['id'].toString();
+
+      final optionResults = await supabase
+          .from('daily_options')
+          .select('id, option_text, position')
+          .eq('question_id', questionId)
+          .order('position');
+
+      final voteResults = await supabase
+          .from('daily_votes')
+          .select('option_id')
+          .eq('question_id', questionId);
+
+      final myVoteResult = await supabase
+          .from('daily_votes')
+          .select('option_id')
+          .eq('question_id', questionId)
+          .eq('user_id', widget.user.id)
+          .maybeSingle();
+
+      final newCounts = <String, int>{};
+
+      for (final vote in voteResults) {
+        final optionId = vote['option_id'].toString();
+        newCounts[optionId] = (newCounts[optionId] ?? 0) + 1;
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        question = Map<String, dynamic>.from(result);
+        options = List<Map<String, dynamic>>.from(optionResults);
+        voteCounts = newCounts;
+        myVote = myVoteResult?['option_id']?.toString();
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.toString();
+        loading = false;
+      });
+    }
+  }
+
+  Future<void> submitVote(String optionId) async {
+    if (myVote != null || submitting || question == null) return;
+
+    setState(() {
+      submitting = true;
+    });
+
+    try {
+      await supabase.from('daily_votes').insert({
+        'question_id': question!['id'],
+        'option_id': optionId,
+        'user_id': widget.user.id,
+      });
+
+      await loadDaily();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your vote could not be submitted. Please try again.'),
+        ),
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        submitting = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF050505),
+      body: SafeArea(
+        child: loading
+            ? const Center(
+                child: CircularProgressIndicator(
+                  color: Color(0xFFFF2633),
+                ),
+              )
+            : errorMessage != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            color: Colors.white54,
+                            size: 42,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Could not load INCO Daily',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: loadDaily,
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : question == null
+                    ? const Center(
+                        child: Text(
+                          'No Daily question available yet.',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        color: const Color(0xFFFF2633),
+                        onRefresh: loadDaily,
+                        child: ListView(
+                          padding: const EdgeInsets.all(20),
+                          children: [
+                            const Text(
+                              '☀️ INCO DAILY',
+                              style: TextStyle(
+                                color: Color(0xFFFF2633),
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'One question. One global community.',
+                              style: TextStyle(
+                                color: Colors.white60,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 25),
+
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF151515),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(0xFF303030),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    '🌍 QUESTION OF THE DAY',
+                                    style: TextStyle(
+                                      color: Color(0xFFFF5962),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+
+                                  Text(
+                                    question!['question'].toString(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 12),
+
+                                  Text(
+                                    question!['category'].toString(),
+                                    style: const TextStyle(
+                                      color: Colors.white54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 22),
+
+                            Text(
+                              myVote == null
+                                  ? 'Choose your answer'
+                                  : '🌍 Global results',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            ...options.map((option) {
+                              final id = option['id'].toString();
+                              final count = voteCounts[id] ?? 0;
+                              final percentage = totalVotes == 0
+                                  ? 0
+                                  : (count * 100 / totalVotes).round();
+
+                              final selected = myVote == id;
+
+                              return GestureDetector(
+                                onTap: myVote == null && !submitting
+                                    ? () => submitVote(id)
+                                    : null,
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF151515),
+                                    borderRadius: BorderRadius.circular(15),
+                                    border: Border.all(
+                                      color: selected
+                                          ? const Color(0xFFFF2633)
+                                          : const Color(0xFF303030),
+                                      width: selected ? 2 : 1,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              option['option_text']
+                                                  .toString(),
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          if (selected)
+                                            const Icon(
+                                              Icons.check_circle,
+                                              color: Color(0xFFFF2633),
+                                            ),
+                                          if (myVote != null)
+                                            Text(
+                                              '$percentage%',
+                                              style: const TextStyle(
+                                                color: Color(0xFFFF5962),
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+
+                                      if (myVote != null) ...[
+                                        const SizedBox(height: 12),
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: LinearProgressIndicator(
+                                            value: totalVotes == 0
+                                                ? 0
+                                                : count / totalVotes,
+                                            minHeight: 8,
+                                            backgroundColor:
+                                                const Color(0xFF303030),
+                                            color: const Color(0xFFFF2633),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '$count votes',
+                                          style: const TextStyle(
+                                            color: Colors.white54,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+
+                            if (submitting)
+                              const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFFFF2633),
+                                ),
+                              ),
+
+                            if (myVote != null) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                'You have voted. Total votes: $totalVotes',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white60,
+                                ),
+                              ),
+                            ] else ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                'You can vote once for each daily question.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+      ),
+    );
+  }
+}
 class ProfilePage extends StatelessWidget {
   final User user;
   final Future<void> Function() onSignOut;
