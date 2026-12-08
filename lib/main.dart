@@ -424,6 +424,7 @@ class _IncoShellState extends State<IncoShell> {
     }
   }
 
+  
   Widget pageFor(String key) {
     switch (key) {
       case 'home':
@@ -441,25 +442,21 @@ class _IncoShellState extends State<IncoShell> {
         );
 
       case 'inco_video':
-  return IncoVideoFeedPage(
-    user: widget.user,
-    onExitVideo: () {
-      if (mounted) {
-        setState(() => selectedIndex = 0);
-      }
-    },
-  );
+        return IncoVideoFeedPage(
+          user: widget.user,
+          onExitVideo: () {
+            if (mounted) {
+              setState(() => selectedIndex = 0);
+            }
+          },
+        );
 
       case 'daily':
-  return DailyPage(user: widget.user);
-  
-        );
-          
-        
+        return DailyPage(user: widget.user);
 
       case 'messages':
         return MessagesPage(user: widget.user);
-              );
+
       case 'profile':
         return ProfilePage(
           user: widget.user,
@@ -474,6 +471,17 @@ class _IncoShellState extends State<IncoShell> {
         );
     }
   }
+
+    
+         
+  
+  
+       
+          
+        
+
+     
+      
 
   IconData navIconFor(String key) {
     switch (key) {
