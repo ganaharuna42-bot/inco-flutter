@@ -2833,6 +2833,18 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
+class IncoVideoFeedPage extends StatefulWidget {
+  final User user;
+
+  const IncoVideoFeedPage({
+    super.key,
+    required this.user,
+  });
+
+  @override
+  State<IncoVideoFeedPage> createState() =>
+      _IncoVideoFeedPageState();
+}
 
 class _IncoVideoFeedPageState
     extends State<IncoVideoFeedPage> {
