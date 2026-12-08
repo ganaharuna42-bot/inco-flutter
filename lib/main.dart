@@ -3023,10 +3023,17 @@ class _PostAction extends StatelessWidget {
           label,
           style: const TextStyle(color: incoMuted, fontSize: 12),
         ),
-      ],
-    );
-  }
-}
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
+      
+    
 
 class SimplePage extends StatelessWidget {
   final String title;
@@ -3063,12 +3070,17 @@ class SimplePage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: incoMuted),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
+          
+        
 class DailyPage extends StatefulWidget {
   final User user;
 
@@ -3510,11 +3522,17 @@ class ProfilePage extends StatelessWidget {
             foregroundColor: Colors.white,
             padding: const EdgeInsets.all(15),
           ),
-        ),
-      ],
-    );
-  
-
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
+        
+   
 class IncoVideoFeedPage extends StatefulWidget {
   final User user;
   final VoidCallback onExitVideo;
