@@ -3080,49 +3080,51 @@ void initState() {
                                   right: 16,
                                   child: SafeArea(
                                     child: Row(
-                                      children: [
-                                        const Text(
-                                          '🛡️ INCO',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 21,
-                                            fontWeight:
-                                                FontWeight.bold,
-                                          ),
-                                        ),
-                                        const Spacer(),
-                                        TextButton.icon(
-                                          onPressed: () {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'INCO LIVE is coming next.',
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                          icon: const Icon(
-                                            Icons.sensors_rounded,
-                                            color: Colors.white,
-                                          ),
-                                          label: const Text(
-                                            'LIVE',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontWeight:
-                                                  FontWeight.bold,
-                                            ),
-                                          ),
-                                          style: TextButton.styleFrom(
-                                            backgroundColor: incoBlue,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+  children: [
+    IconButton(
+      onPressed: widget.onExitVideo,
+      icon: const Icon(
+        Icons.home_rounded,
+        color: Colors.white,
+        size: 27,
+      ),
+      tooltip: 'Back to Home',
+    ),
+    const Text(
+      '🛡️ INCO',
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 21,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+    const Spacer(),
+    TextButton.icon(
+      onPressed: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('INCO LIVE is coming next.'),
+          ),
+        );
+      },
+      icon: const Icon(
+        Icons.sensors_rounded,
+        color: Colors.white,
+      ),
+      label: const Text(
+        'LIVE',
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      style: TextButton.styleFrom(
+        backgroundColor: incoBlue,
+      ),
+    ),
+  ],
+),
+                                     
 
                                 // RIGHT SIDE ACTIONS
                                 Positioned(
