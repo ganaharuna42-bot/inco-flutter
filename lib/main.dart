@@ -1483,10 +1483,20 @@ class _IncoChatPageState extends State<IncoChatPage> {
       appBar: AppBar(
         title: Row(
           children: [
-            const CircleAvatar(
-              radius: 18,
-              backgroundColor: incoBlue,
-              child: Icon(Icons.person, size: 20, color: Colors.white),
+            CircleAvatar(
+  radius: 20,
+  backgroundColor: incoBlue,
+  backgroundImage:
+      (widget.peer['avatar_url'] ?? '').toString().isNotEmpty
+          ? NetworkImage(widget.peer['avatar_url'].toString())
+          : null,
+  child: (widget.peer['avatar_url'] ?? '').toString().isEmpty
+      ? const Icon(Icons.person, color: Colors.white)
+      : null,
+),
+           
+           
+             
             ),
             const SizedBox(width: 10),
             Expanded(
