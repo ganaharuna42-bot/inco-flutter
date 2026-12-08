@@ -695,7 +695,7 @@ if (selectedKey == 'inco_video') {
       ),
     );
   }
-}
+
 
 class MessagesPage extends StatefulWidget {
   final User user;
@@ -708,12 +708,23 @@ class MessagesPage extends StatefulWidget {
 
 class _MessagesPageState extends State<MessagesPage> {
   bool loading = true;
+
   List<Map<String, dynamic>> conversations = [];
+
+  final searchController = TextEditingController();
+
+  String searchText = '';
 
   @override
   void initState() {
     super.initState();
     loadConversations();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   Future<void> loadConversations() async {
@@ -744,14 +755,21 @@ class _MessagesPageState extends State<MessagesPage> {
             DateTime.parse(a['created_at'].toString()),
           ));
 
-      final Map<String, Map<String, dynamic>> latest = {};
+      final latest = <String, Map<String, dynamic>>{};
+      final unread = <String, int>{};
 
       for (final message in all) {
-        final peer = message['sender_id'] == widget.user.id
+        final mine = message['sender_id'] == widget.user.id;
+
+        final peer = mine
             ? message['receiver_id'].toString()
             : message['sender_id'].toString();
 
         latest.putIfAbsent(peer, () => message);
+
+        if (!mine && message['read_at'] == null) {
+          unread[peer] = (unread[peer] ?? 0) + 1;
+        }
       }
 
       final peerIds = latest.keys.toList();
@@ -781,6 +799,7 @@ class _MessagesPageState extends State<MessagesPage> {
           'peer_id': entry.key,
           'message': entry.value,
           'profile': profile,
+          'unread': unread[entry.key] ?? 0,
         });
       }
 
@@ -792,7 +811,16 @@ class _MessagesPageState extends State<MessagesPage> {
       }
     } catch (error) {
       debugPrint('INCO conversations error: $error');
-      if (mounted) setState(() => loading = false);
+
+      if (mounted) {
+        setState(() => loading = false);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load conversations.'),
+          ),
+        );
+      }
     }
   }
 
@@ -819,155 +847,386 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: incoBg,
-      body: RefreshIndicator(
-        onRefresh: loadConversations,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+  Future<void> openConversation(
+    Map<String, dynamic> conversation,
+  ) async {
+    final profile =
+        conversation['profile'] as Map<String, dynamic>;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => IncoChatPage(
+          user: widget.user,
+          peer: {
+            'id': conversation['peer_id'],
+            ...profile,
+          },
+        ),
+      ),
+    );
+
+    loadConversations();
+  }
+
+  String formatTime(dynamic value) {
+    if (value == null) return '';
+
+    final date = DateTime.parse(value.toString()).toLocal();
+    final now = DateTime.now();
+
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
+      return '${date.hour.toString().padLeft(2, '0')}:'
+          '${date.minute.toString().padLeft(2, '0')}';
+    }
+
+    return '${date.day}/${date.month}';
+  }
+
+  Widget buildAvatar(Map<String, dynamic> profile) {
+    final avatar = (profile['avatar_url'] ?? '').toString();
+
+    return CircleAvatar(
+      radius: 27,
+      backgroundColor: incoBlue,
+      backgroundImage:
+          avatar.isNotEmpty ? NetworkImage(avatar) : null,
+      child: avatar.isEmpty
+          ? const Icon(
+              Icons.person_rounded,
+              color: Colors.white,
+              size: 28,
+            )
+          : null,
+    );
+  }
+
+  Widget conversationTile(
+    Map<String, dynamic> conversation,
+  ) {
+    final profile =
+        conversation['profile'] as Map<String, dynamic>;
+
+    final message =
+        conversation['message'] as Map<String, dynamic>;
+
+    final name =
+        (profile['display_name'] ?? 'INCO member').toString();
+
+    final username =
+        (profile['username'] ?? '').toString();
+
+    final content =
+        (message['content'] ?? '').toString();
+
+    final unread = conversation['unread'] as int;
+
+    return InkWell(
+      onTap: () => openConversation(conversation),
+      borderRadius: BorderRadius.circular(17),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 11),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: incoPanel,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: incoBorder),
+        ),
+        child: Row(
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'INCO Connect',
-                    style: TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
+            buildAvatar(profile),
+            const SizedBox(width: 13),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
                       color: incoWhite,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
+
+                  if (username.isNotEmpty)
+                    Text(
+                      '@$username',
+                      style: const TextStyle(
+                        color: incoMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    content.isEmpty ? 'Message' : content,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: unread > 0
+                          ? incoWhite
+                          : incoMuted,
+                      fontSize: 13,
+                      fontWeight: unread > 0
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  formatTime(message['created_at']),
+                  style: const TextStyle(
+                    color: incoMuted,
+                    fontSize: 10,
+                  ),
                 ),
-                IconButton(
-                  onPressed: findPeople,
-                  icon: const Icon(Icons.person_search, color: incoBlue),
-                  tooltip: 'Find people',
-                ),
-                IconButton(
-                  onPressed: loadConversations,
-                  icon: const Icon(Icons.refresh),
-                ),
+
+                const SizedBox(height: 9),
+
+                if (unread > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: incoBlue,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.chevron_right,
+                    color: incoMuted,
+                    size: 20,
+                  ),
               ],
             ),
-            const SizedBox(height: 5),
-            const Text(
-              'Connect and chat with people on INCO.',
-              style: TextStyle(color: incoMuted),
-            ),
-            const SizedBox(height: 20),
-            if (loading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(35),
-                  child: CircularProgressIndicator(),
-                ),
-              )
-            else if (conversations.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 65),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.forum_outlined,
-                      size: 65,
-                      color: incoBlue,
-                    ),
-                    const SizedBox(height: 15),
-                    const Text(
-                      'Your INCO conversations start here.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: incoWhite,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Find an INCO member and send your first message.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: incoMuted),
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton.icon(
-                      onPressed: findPeople,
-                      icon: const Icon(Icons.person_search),
-                      label: const Text('Find people'),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ...conversations.map((conversation) {
-                final profile =
-                    conversation['profile'] as Map<String, dynamic>;
-                final message =
-                    conversation['message'] as Map<String, dynamic>;
-
-                final name =
-                    (profile['display_name'] ?? 'INCO member').toString();
-                final content =
-                    (message['content'] ?? '').toString();
-
-                return Card(
-                  color: incoPanel,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: incoBlue,
-                      backgroundImage:
-                          (profile['avatar_url'] ?? '').toString().isNotEmpty
-                              ? NetworkImage(profile['avatar_url'].toString())
-                              : null,
-                      child:
-                          (profile['avatar_url'] ?? '').toString().isEmpty
-                              ? const Icon(Icons.person, color: Colors.white)
-                              : null,
-                    ),
-                    title: Text(
-                      name,
-                      style: const TextStyle(
-                        color: incoWhite,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    subtitle: Text(
-                      content,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: incoMuted),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: incoBlue,
-                    ),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => IncoChatPage(
-                            user: widget.user,
-                            peer: {
-                              'id': conversation['peer_id'],
-                              ...profile,
-                            },
-                          ),
-                        ),
-                      );
-                      loadConversations();
-                    },
-                  ),
-                );
-              }),
           ],
         ),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = conversations.where((conversation) {
+      final profile =
+          conversation['profile'] as Map<String, dynamic>;
+
+      final name =
+          (profile['display_name'] ?? '').toString().toLowerCase();
+
+      final username =
+          (profile['username'] ?? '').toString().toLowerCase();
+
+      return name.contains(searchText.toLowerCase()) ||
+          username.contains(searchText.toLowerCase());
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: incoBg,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: loadConversations,
+          color: incoBlue,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(17, 15, 17, 25),
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 43,
+                    height: 43,
+                    decoration: BoxDecoration(
+                      color: incoBlue,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.shield_rounded,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+
+                  const SizedBox(width: 11),
+
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'INCO CHAT',
+                          style: TextStyle(
+                            color: incoWhite,
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          'Connect with your community',
+                          style: TextStyle(
+                            color: incoMuted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  IconButton(
+                    onPressed: loadConversations,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: incoWhite,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 23),
+
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: findPeople,
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('New message'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: incoBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              TextField(
+                controller: searchController,
+                onChanged: (value) {
+                  setState(() => searchText = value);
+                },
+                style: const TextStyle(color: incoWhite),
+                decoration: InputDecoration(
+                  hintText: 'Search conversations...',
+                  hintStyle: const TextStyle(color: incoMuted),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: incoMuted,
+                  ),
+                  filled: true,
+                  fillColor: incoPanel,
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: BorderSide(color: incoBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: BorderSide(color: incoBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: const BorderSide(color: incoBlue),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              const Text(
+                'Messages',
+                style: TextStyle(
+                  color: incoWhite,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 13),
+
+              if (loading)
+                const Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: incoBlue,
+                    ),
+                  ),
+                )
+              else if (filtered.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 55),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.forum_outlined,
+                        size: 65,
+                        color: incoBlue,
+                      ),
+                      const SizedBox(height: 15),
+                      Text(
+                        searchText.isNotEmpty
+                            ? 'No matching conversations'
+                            : 'Your conversations start here',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: incoWhite,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      const Text(
+                        'Connect with INCO members and start chatting.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: incoMuted),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...filtered.map(conversationTile),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
+
 
 class FindIncoPeoplePage extends StatefulWidget {
   final User user;
