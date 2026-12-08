@@ -438,7 +438,14 @@ class _IncoShellState extends State<IncoShell> {
         );
 
       case 'inco_video':
-        return IncoVideoFeedPage(user: widget.user);
+  return IncoVideoFeedPage(
+    user: widget.user,
+    onExitVideo: () {
+      if (mounted) {
+        setState(() => selectedIndex = 0);
+      }
+    },
+  );
 
       case 'daily':
         return const SimplePage(
@@ -530,9 +537,17 @@ class _IncoShellState extends State<IncoShell> {
 final selectedKey = availableTabs[selectedIndex];
 
 if (selectedKey == 'inco_video') {
-  return Scaffold(
-    backgroundColor: Colors.black,
-    body: pageFor('inco_video'),
+  return WillPopScope(
+    onWillPop: () async {
+      setState(() {
+        selectedIndex = 0;
+      });
+      return false;
+    },
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      body: pageFor('inco_video'),
+    ),
   );
 }
 
@@ -2830,15 +2845,16 @@ class ProfilePage extends StatelessWidget {
         ),
       ],
     );
-  }
-}
+  
 
 class IncoVideoFeedPage extends StatefulWidget {
   final User user;
+  final VoidCallback onExitVideo;
 
   const IncoVideoFeedPage({
     super.key,
     required this.user,
+    required this.onExitVideo,
   });
 
   @override
@@ -2856,11 +2872,17 @@ class _IncoVideoFeedPageState
   int currentIndex = 0;
 
   @override
-  void initState() {
-    super.initState();
-    pageController = PageController();
-    loadVideos();
-  }
+void initState() {
+  super.initState();
+
+  SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.immersiveSticky,
+  );
+
+  pageController = PageController();
+  loadVideos();
+}
+  
 
   Future<void> saveVideo(String url) async {
     if (savingVideo) return;
