@@ -3443,8 +3443,123 @@ Container(
 
 const SizedBox(height: 22),
 
-                                                                                                                                                                                             
-                            Text(
+
+
+if (loadingCommunityPolls)
+  const Center(
+    child: CircularProgressIndicator(
+      color: Color(0xFFFF2633),
+    ),
+  )
+else if (communityPolls.isEmpty)
+  const Text(
+    'No community polls yet. Be the first to create one!',
+    style: TextStyle(color: Colors.white60),
+  )
+else
+  ...communityPolls.map((poll) {
+    final pollOptions =
+        List<Map<String, dynamic>>.from(
+      poll['community_poll_options'] ?? [],
+    );
+
+    final pollVotes =
+        List<Map<String, dynamic>>.from(
+      poll['community_poll_votes'] ?? [],
+    );
+
+    final pollId = poll['id'].toString();
+
+    final total = pollVotes.length;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151515),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF303030)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            poll['category']?.toString() ?? 'General',
+            style: const TextStyle(
+              color: Color(0xFFFF5962),
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            poll['question']?.toString() ?? '',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (poll['image_url'] != null) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                poll['image_url'].toString(),
+                width: double.infinity,
+                height: 180,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          ...pollOptions.map((option) {
+            final optionId = option['id'].toString();
+            final count = pollVotes
+                .where((vote) =>
+                    vote['option_id'].toString() == optionId)
+                .length;
+            final percentage = total == 0
+                ? 0
+                : (count * 100 / total).round();
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF222222),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      option['option_text'].toString(),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  Text(
+                    '$percentage%',
+                    style: const TextStyle(
+                      color: Color(0xFFFF5962),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          Text(
+            '$total votes',
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }),
+   
+                                                                                                                                                                                                                   Text(
                               myVote == null
                                   ? 'Choose your answer'
                                   : '🌍 Global results',
