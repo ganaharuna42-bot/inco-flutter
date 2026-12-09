@@ -3288,6 +3288,41 @@ Future<void> loadCommunityPolls() async {
     debugPrint('Community polls error: $e');
   }
 }
+
+
+Future<void> submitCommunityVote(
+  String pollId,
+  String optionId,
+) async {
+  try {
+    await supabase.from('community_poll_votes').insert({
+      'poll_id': pollId,
+      'option_id': optionId,
+      'user_id': widget.user.id,
+    });
+
+    await loadCommunityPolls();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Your vote has been submitted!'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'You may have already voted. Please try again.',
+        ),
+      ),
+    );
+  }
+}
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -3467,7 +3502,16 @@ else
         List<Map<String, dynamic>>.from(
       poll['community_poll_votes'] ?? [],
     );
+final myPollVote = pollVotes.where(
+  (vote) => vote['user_id'].toString() == widget.user.id,
+).toList();
 
+final hasVoted = myPollVote.isNotEmpty;
+
+final selectedOptionId = hasVoted
+    ? myPollVote.first['option_id'].toString()
+    : null;
+        );
     final pollId = poll['id'].toString();
 
     final total = pollVotes.length;
