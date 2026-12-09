@@ -3627,6 +3627,9 @@ Future<void> saveVideo(String url) async {
     final result = await task.done;
 
     outputFile = File(result.path);
+if (!await outputFile.exists()) {
+  throw Exception('Watermarked video was not created');
+}
 
     // Save the branded copy to the phone Gallery.
     final success = await GallerySaver.saveVideo(
