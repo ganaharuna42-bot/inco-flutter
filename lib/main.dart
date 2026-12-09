@@ -352,11 +352,7 @@ const SizedBox(height: 18),
       ),
     );
   }
-}
-
-                      
-                
-             
+}                                             
 class IncoShell extends StatefulWidget {
   final User user;
 
@@ -470,20 +466,8 @@ class _IncoShellState extends State<IncoShell> {
           icon: Icons.shield_rounded,
         );
     }
-  }
 
-    
-         
-  
-  
-       
-          
-        
-
-     
-      
-
-  IconData navIconFor(String key) {
+IconData navIconFor(String key) {
     switch (key) {
       case 'home':
         return Icons.home_rounded;
