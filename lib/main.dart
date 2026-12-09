@@ -3108,6 +3108,8 @@ class _DailyPageState extends State<DailyPage> {
 
   bool loading = true;
   bool submitting = false;
+List<Map<String, dynamic>> communityPolls = [];
+bool loadingCommunityPolls = false;
 
   String? errorMessage;
   String? myVote;
@@ -3293,29 +3295,53 @@ class _DailyPageState extends State<DailyPage> {
                                 fontSize: 14,
                               ),
                             ),
-                            const SizedBox(height: 25),
+                            const SizedBox(height: 20),
 
-                            Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF151515),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: const Color(0xFF303030),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    '🌍 QUESTION OF THE DAY',
-                                    style: TextStyle(
-                                      color: Color(0xFFFF5962),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                  ),
+SizedBox(
+  width: double.infinity,
+  height: 52,
+  child: ElevatedButton.icon(
+    onPressed: () async {
+      final published = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CreateCommunityPollPage(
+            user: widget.user,
+          ),
+        ),
+      );
+
+      if (published == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your poll has been published!'),
+          ),
+        );
+      }
+    },
+    icon: const Icon(Icons.add_circle_outline),
+    label: const Text(
+      'Create a Poll',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFFFF2633),
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+  ),
+),
+
+const SizedBox(height: 25),
+
+Container(
+  padding: const EdgeInsets.all(20),   
+                                        );
+                                      );
+                                    );
+                                  );
                                   const SizedBox(height: 18),
 
                                   Text(
