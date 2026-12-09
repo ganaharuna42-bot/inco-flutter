@@ -466,7 +466,7 @@ class _IncoShellState extends State<IncoShell> {
           icon: Icons.shield_rounded,
         );
     }
-
+}
 IconData navIconFor(String key) {
     switch (key) {
       case 'home':
@@ -668,7 +668,7 @@ if (selectedKey == 'inco_video') {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
+                                            Text(
                         navLabelFor(key),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -678,7 +678,11 @@ if (selectedKey == 'inco_video') {
                               ? FontWeight.bold
                               : FontWeight.normal,
                           color: selected ? incoBlue : Colors.white70,
-                                        ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               );
             }),
           ),
@@ -687,7 +691,8 @@ if (selectedKey == 'inco_video') {
     );
   }
 }
-
+                                             
+                                                                                            
 class MessagesPage extends StatefulWidget {
                           
   final User user;
@@ -1474,22 +1479,22 @@ class _IncoChatPageState extends State<IncoChatPage> {
       appBar: AppBar(
         title: Row(
           children: [
-            CircleAvatar(
-  radius: 20,
-  backgroundColor: incoBlue,
-  backgroundImage:
-      (widget.peer['avatar_url'] ?? '').toString().isNotEmpty
-          ? NetworkImage(widget.peer['avatar_url'].toString())
-          : null,
-  child: (widget.peer['avatar_url'] ?? '').toString().isEmpty
-      ? const Icon(Icons.person, color: Colors.white)
-      : null,
-),
-           
-           
-             
+                        CircleAvatar(
+              radius: 20,
+              backgroundColor: incoBlue,
+              backgroundImage:
+                  (widget.peer['avatar_url'] ?? '').toString().isNotEmpty
+                      ? NetworkImage(widget.peer['avatar_url'].toString())
+                      : null,
+              child: (widget.peer['avatar_url'] ?? '').toString().isEmpty
+                  ? const Icon(Icons.person, color: Colors.white)
+                  : null,
             ),
             const SizedBox(width: 10),
+  
+ 
+    
+          
             Expanded(
               child: Text(
                 name,
