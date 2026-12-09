@@ -1,3 +1,6 @@
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:watermark_kit/watermark_kit.dart';
 import 'package:gallery_saver_plus/gallery_saver.dart';
 import 'package:flutter/services.dart';
 import 'dart:io';
@@ -3578,40 +3581,95 @@ void initState() {
 }
   
 
-  Future<void> saveVideo(String url) async {
-    if (savingVideo) return;
 
-    setState(() => savingVideo = true);
+Future<void> saveVideo(String url) async {
+  if (savingVideo) return;
 
-    try {
-      final success = await GallerySaver.saveVideo(
-        url,
-        albumName: 'INCO',
-      );
+  setState(() => savingVideo = true);
 
-      if (!mounted) return;
+  File? inputFile;
+  File? outputFile;
 
+  try {
+    // Download a temporary copy of the original video.
+    final response = await http.get(Uri.parse(url));
+
+    if (response.statusCode != 200) {
+      throw Exception('Could not download video');
+    }
+
+    final tempDir = await getTemporaryDirectory();
+
+    final fileName =
+        'inco_video_${DateTime.now().microsecondsSinceEpoch}.mp4';
+
+    inputFile = File('${tempDir.path}/$fileName');
+
+    await inputFile.writeAsBytes(
+      response.bodyBytes,
+      flush: true,
+    );
+
+    // Add the INCO watermark to the temporary copy.
+    final watermarkKit = WatermarkKit();
+
+    final task = await watermarkKit.composeVideo(
+      inputVideoPath: inputFile.path,
+      text: '🛡 INCO',
+      anchor: 'bottomRight',
+      margin: 0.04,
+      marginUnit: 'percent',
+      widthPercent: 0.20,
+      opacity: 0.75,
+      codec: 'h264',
+    );
+
+    final result = await task.done;
+
+    outputFile = File(result.path);
+
+    // Save the branded copy to the phone Gallery.
+    final success = await GallerySaver.saveVideo(
+      outputFile.path,
+      albumName: 'INCO',
+    );
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success == true
+              ? 'Your INCO-branded video was saved!'
+              : 'Could not save video. Try again.',
+        ),
+      ),
+    );
+  } catch (error) {
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            success == true
-                ? 'Video saved to your phone gallery!'
-                : 'Could not save video. Try again.',
-          ),
+          content: Text('Video save failed: $error'),
         ),
       );
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Download failed: $error')),
-        );
+    }
+  } finally {
+    // Clean up temporary files after saving.
+    try {
+      if (inputFile != null && await inputFile.exists()) {
+        await inputFile.delete();
       }
-    } finally {
-      if (mounted) {
-        setState(() => savingVideo = false);
+
+      if (outputFile != null && await outputFile.exists()) {
+        await outputFile.delete();
       }
+    } catch (_) {}
+
+    if (mounted) {
+      setState(() => savingVideo = false);
     }
   }
+}        
 
   Future<void> loadVideos() async {
     if (mounted) {
