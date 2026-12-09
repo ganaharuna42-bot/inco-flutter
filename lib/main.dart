@@ -2386,96 +2386,123 @@ class _FeedPageState extends State<FeedPage> {
   bool loading = true;
   String? errorMessage;
   List<Map<String, dynamic>> posts = [];
-
+bool _requestInProgress = false;
   @override
   void initState() {
     super.initState();
     loadPosts();
   }
 
-  Future<void> loadPosts() async {
+  
+Future<void> loadPosts() async {
+  if (_requestInProgress) return;
+  _requestInProgress = true;
+
   if (mounted) {
     setState(() {
-      loading = true;
+      if (posts.isEmpty) loading = true;
       errorMessage = null;
     });
   }
 
   try {
-    var query = supabase
-        .from('posts')
-        .select();
+    final result = widget.title == 'Community'
+        ? await supabase
+            .from('posts')
+            .select(
+              'id,user_id,content,media_url,media_type,'
+              'video_overlay_text,video_overlay_position,'
+              'video_overlay_color,video_overlay_size,created_at',
+            )
+            .or('media_type.is.null,media_type.neq.video')
+            .order('created_at', ascending: false)
+            .limit(50)
+        : await supabase
+            .from('posts')
+            .select(
+              'id,user_id,content,media_url,media_type,'
+              'video_overlay_text,video_overlay_position,'
+              'video_overlay_color,video_overlay_size,created_at',
+            )
+            .order('created_at', ascending: false)
+            .limit(50);
 
-    // Community should not display video posts.
-    if (widget.title == 'Community') {
-      query = query.or(
-        'media_type.is.null,media_type.neq.video',
-      );
-    }
+    if (!mounted) return;
 
-    final result = await query
-        .order('created_at', ascending: false)
-        .limit(50);
-
-    posts = List<Map<String, dynamic>>.from(result);
+    setState(() {
+      posts = List<Map<String, dynamic>>.from(result);
+      loading = false;
+    });
   } catch (error) {
-    errorMessage = error.toString();
-  }
+    if (!mounted) return;
 
-  if (mounted) {
-    setState(() => loading = false);
+    setState(() {
+      errorMessage = error.toString();
+      loading = false;
+    });
+  } finally {
+    _requestInProgress = false;
   }
 }
+
+    
      
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: loadPosts,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            widget.title,
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Discover what is happening on INCO.',
-            style: TextStyle(color: incoMuted),
-          ),
-          const SizedBox(height: 20),
-
-          if (loading)
-            const Padding(
-              padding: EdgeInsets.all(35),
-              child: Center(
-                child: CircularProgressIndicator(),
+@override
+Widget build(BuildContext context) {
+  return RefreshIndicator(
+    onRefresh: loadPosts,
+    child: ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      itemCount: posts.isEmpty ? 1 : posts.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.title,
+                style: const TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            )
-          else if (errorMessage != null)
-            _errorView()
-          else if (posts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(35),
-              child: Text(
-                'No posts found yet. Be the first to share something on INCO.',
-                textAlign: TextAlign.center,
+              const SizedBox(height: 5),
+              const Text(
+                'Discover what is happening on INCO.',
                 style: TextStyle(color: incoMuted),
               ),
-            )
-          else
-            ...List.generate(posts.length, (index) {
-              return _postCard(posts[index], index);
-            }),
-        ],
-      ),
-    );
-  }
+              const SizedBox(height: 20),
+
+              if (loading && posts.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(35),
+                  child: Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else if (errorMessage != null && posts.isEmpty)
+                _errorView()
+              else if (posts.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(35),
+                  child: Text(
+                    'No posts found yet. Be the first to share something on INCO.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: incoMuted),
+                  ),
+                ),
+            ],
+          );
+        }
+
+        final postIndex = index - 1;
+        return _postCard(posts[postIndex], postIndex);
+      },
+    ),
+  );
+}
+ 
 
   Widget _errorView() {
     return Column(
