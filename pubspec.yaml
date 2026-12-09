@@ -36,6 +36,7 @@ dependencies:
   video_player: ^2.10.0
   gallery_saver_plus: ^3.2.9
   visibility_detector: ^0.4.0+2
+  watermark_kit: ^2.2.0
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
