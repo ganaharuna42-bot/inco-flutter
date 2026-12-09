@@ -3132,7 +3132,7 @@ bool loadingCommunityPolls = false;
       loading = true;
       errorMessage = null;
     });
-
+    loadCommunityPolls();
     try {
       final result = await supabase
           .from('daily_questions')
@@ -3228,7 +3228,66 @@ bool loadingCommunityPolls = false;
       });
     }
   }
+Future<void> loadCommunityPolls() async {
+  if (mounted) {
+    setState(() {
+      loadingCommunityPolls = true;
+    });
+  }
 
+  try {
+    final result = await supabase
+        .from('community_polls')
+        .select('''
+          id,
+          creator_id,
+          question,
+          category,
+          image_url,
+          created_at,
+          expires_at,
+          community_poll_options (
+            id,
+            option_text,
+            position
+          ),
+          community_poll_votes (
+            option_id,
+            user_id
+          )
+        ''')
+        .eq('is_active', true)
+        .order('created_at', ascending: false)
+        .limit(20);
+
+    final now = DateTime.now().toUtc();
+
+    final polls = List<Map<String, dynamic>>.from(result)
+        .where((poll) {
+          final expiry = poll['expires_at'];
+
+          if (expiry == null) return true;
+
+          return DateTime.parse(expiry.toString()).isAfter(now);
+        })
+        .toList();
+
+    if (!mounted) return;
+
+    setState(() {
+      communityPolls = polls;
+      loadingCommunityPolls = false;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      loadingCommunityPolls = false;
+    });
+
+    debugPrint('Community polls error: $e');
+  }
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -3297,6 +3356,7 @@ bool loadingCommunityPolls = false;
                             ),
                             const SizedBox(height: 20),
 
+
 SizedBox(
   width: double.infinity,
   height: 52,
@@ -3312,6 +3372,10 @@ SizedBox(
       );
 
       if (published == true && mounted) {
+        await loadCommunityPolls();
+
+        if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Your poll has been published!'),
@@ -3335,38 +3399,51 @@ SizedBox(
 ),
 
 const SizedBox(height: 25),
+     
 
 Container(
-  padding: const EdgeInsets.all(20),   
-                                        );
-                                      );
-                                    );
-                                  );
-                                  const SizedBox(height: 18),
+  padding: const EdgeInsets.all(20),
+  decoration: BoxDecoration(
+    color: const Color(0xFF151515),
+    borderRadius: BorderRadius.circular(18),
+    border: Border.all(
+      color: const Color(0xFF303030),
+    ),
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'QUESTION OF THE DAY',
+        style: TextStyle(
+          color: Color(0xFFFF5962),
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 18),
+      Text(
+        question!['question'].toString(),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        question!['category'].toString(),
+        style: const TextStyle(
+          color: Colors.white54,
+        ),
+      ),
+    ],
+  ),
+),
 
-                                  Text(
-                                    question!['question'].toString(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+const SizedBox(height: 22),
 
-                                  const SizedBox(height: 12),
-
-                                  Text(
-                                    question!['category'].toString(),
-                                    style: const TextStyle(
-                                      color: Colors.white54,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 22),
-
+                                                                                                                                                                                             
                             Text(
                               myVote == null
                                   ? 'Choose your answer'
