@@ -715,7 +715,7 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> {
-  bool loading = true;()
+  bool loading = true;
 
   List<Map<String, dynamic>> conversations = [];
 
@@ -1835,7 +1835,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
             mediaType == 'video' ? overlayColor : null,
         'video_overlay_size':
             mediaType == 'video' ? overlaySize.round() : null,
-      });
+      }
 
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
@@ -2103,12 +2103,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
       ),
     );
   }
-}
-
-                            
-          
-            
-                             
+}                                      
 class IncoFullScreenVideoPage extends StatefulWidget {
   final String url;
   final String overlayText;
@@ -2383,8 +2378,6 @@ class _IncoFullScreenVideoPageState
     );
   }
 }
-
-
 class FeedPage extends StatefulWidget {
   final String title;
   final User user;
@@ -2653,10 +2646,7 @@ class _FeedPageState extends State<FeedPage> {
       ),
     );
   }
-}
-
- 
-  
+} 
 class IncoVideoPlayer extends StatefulWidget {
   final String url;
   final String overlayText;
@@ -2853,10 +2843,7 @@ return GestureDetector(
       ),
     );
   }
-}
-
-                     
-
+}                    
 class IncoLocalVideoPreview extends StatefulWidget {
   final String path;
   final String overlayText;
@@ -3045,9 +3032,7 @@ class _PostAction extends StatelessWidget {
     ),
   ),
 ),
-      
-    
-
+        
 class SimplePage extends StatelessWidget {
   final String title;
   final String message;
