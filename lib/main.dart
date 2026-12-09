@@ -2089,20 +2089,23 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
             ),
 
             const SizedBox(height: 8),
-            const Text(
-                            'Photos and videos must be 30 MB or smaller.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: incoMuted, fontSize: 12),
             
-                ),
-              ],
+            const Text(
+              'Photos and videos must be 30 MB or smaller.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: incoMuted,
+                fontSize: 12,
+              ),
             ),
-          ),
-        );
-      }
-    ),
-  ),
-),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+                            
           
             
                              
