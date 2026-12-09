@@ -1817,11 +1817,12 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
             mediaType == 'video' ? overlayPosition : null,
         'video_overlay_color':
             mediaType == 'video' ? overlayColor : null,
-        'video_overlay_size':
+                'video_overlay_size':
             mediaType == 'video' ? overlaySize.round() : null,
-      }
+      });
 
       if (mounted) Navigator.of(context).pop(true);
+            
     } catch (error) {
       if (mounted) {
         showMessage('Could not publish post: $error');
