@@ -4054,3 +4054,525 @@ class _VideoFeedAction extends StatelessWidget {
     );
   }
 }
+
+
+class CreateCommunityPollPage extends StatefulWidget {
+  final User user;
+
+  const CreateCommunityPollPage({
+    super.key,
+    required this.user,
+  });
+
+  @override
+  State<CreateCommunityPollPage> createState() =>
+      _CreateCommunityPollPageState();
+}
+
+class _CreateCommunityPollPageState
+    extends State<CreateCommunityPollPage> {
+  final supabase = Supabase.instance.client;
+  final picker = ImagePicker();
+
+  final questionController = TextEditingController();
+
+  final List<TextEditingController> optionControllers = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
+
+  XFile? selectedImage;
+
+  String category = 'General';
+  int expiryDays = 3;
+
+  bool publishing = false;
+
+  final categories = [
+    'General',
+    'Culture',
+    'Technology',
+    'Education',
+    'Entertainment',
+    'Business',
+    'Sports',
+    'Travel',
+    'Lifestyle',
+  ];
+
+  Future<void> pickPollImage() async {
+    try {
+      final image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+
+      if (image != null && mounted) {
+        setState(() {
+          selectedImage = image;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not select image. Try again.'),
+        ),
+      );
+    }
+  }
+
+  void addOption() {
+    if (optionControllers.length >= 6) return;
+
+    setState(() {
+      optionControllers.add(TextEditingController());
+    });
+  }
+
+  void removeOption(int index) {
+    if (optionControllers.length <= 2) return;
+
+    setState(() {
+      final controller = optionControllers.removeAt(index);
+      controller.dispose();
+    });
+  }
+
+  Future<String?> uploadPollImage() async {
+    if (selectedImage == null) return null;
+
+    final file = File(selectedImage!.path);
+
+    final extension = selectedImage!.path
+        .split('.')
+        .last
+        .toLowerCase();
+
+    final contentType = extension == 'png'
+        ? 'image/png'
+        : extension == 'webp'
+            ? 'image/webp'
+            : 'image/jpeg';
+
+    final path =
+        '${widget.user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+
+    await supabase.storage
+        .from('inco-poll-images')
+        .upload(
+          path,
+          file,
+          fileOptions: FileOptions(
+            contentType: contentType,
+            upsert: false,
+          ),
+        );
+
+    return supabase.storage
+        .from('inco-poll-images')
+        .getPublicUrl(path);
+  }
+
+  Future<void> publishPoll() async {
+    final questionText = questionController.text.trim();
+
+    final answers = optionControllers
+        .map((controller) => controller.text.trim())
+        .where((answer) => answer.isNotEmpty)
+        .toList();
+
+    if (questionText.length < 5) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please write a longer poll question.'),
+        ),
+      );
+      return;
+    }
+
+    if (answers.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Add at least two answer options.'),
+        ),
+      );
+      return;
+    }
+
+    if (answers.length > 6) return;
+
+    setState(() => publishing = true);
+
+    String? imageUrl;
+
+    try {
+      imageUrl = await uploadPollImage();
+
+      final poll = await supabase
+          .from('community_polls')
+          .insert({
+            'creator_id': widget.user.id,
+            'question': questionText,
+            'category': category,
+            'image_url': imageUrl,
+            'expires_at': DateTime.now()
+                .add(Duration(days: expiryDays))
+                .toUtc()
+                .toIso8601String(),
+          })
+          .select('id')
+          .single();
+
+      final pollId = poll['id'];
+
+      await supabase
+          .from('community_poll_options')
+          .insert([
+            for (int i = 0; i < answers.length; i++)
+              {
+                'poll_id': pollId,
+                'option_text': answers[i],
+                'position': i,
+              }
+          ]);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your poll has been published!'),
+        ),
+      );
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not publish poll: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => publishing = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    questionController.dispose();
+
+    for (final controller in optionControllers) {
+      controller.dispose();
+    }
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const red = Color(0xFFFF2633);
+    const panel = Color(0xFF151515);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF050505),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF050505),
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Create Poll',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Ask the world.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Share a question and discover what people think.',
+              style: TextStyle(color: Colors.white60),
+            ),
+
+            const SizedBox(height: 24),
+
+            GestureDetector(
+              onTap: pickPollImage,
+              child: Container(
+                height: 175,
+                decoration: BoxDecoration(
+                  color: panel,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: selectedImage == null
+                    ? const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add_photo_alternate_outlined,
+                            color: red,
+                            size: 42,
+                          ),
+                          SizedBox(height: 10),
+                          Text(
+                            'Add a poll photo',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                          SizedBox(height: 5),
+                          Text(
+                            'Optional · Maximum 5 MB',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.file(
+                          File(selectedImage!.path),
+                          width: double.infinity,
+                          height: 175,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+              ),
+            ),
+
+            if (selectedImage != null)
+              TextButton.icon(
+                onPressed: () {
+                  setState(() => selectedImage = null);
+                },
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove photo'),
+                style: TextButton.styleFrom(
+                  foregroundColor: red,
+                ),
+              ),
+
+            const SizedBox(height: 22),
+
+            const Text(
+              'Your question',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 9),
+
+            TextField(
+              controller: questionController,
+              maxLength: 250,
+              maxLines: 3,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'What would you like to ask the world?',
+                hintStyle: const TextStyle(color: Colors.white38),
+                filled: true,
+                fillColor: panel,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 18),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Answer options',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  '${optionControllers.length}/6',
+                  style: const TextStyle(color: Colors.white54),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            ...List.generate(optionControllers.length, (index) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: optionControllers[index],
+                        maxLength: 100,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: 'Option ${index + 1}',
+                          hintStyle: const TextStyle(
+                            color: Colors.white38,
+                          ),
+                          filled: true,
+                          fillColor: panel,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (optionControllers.length > 2)
+                      IconButton(
+                        onPressed: () => removeOption(index),
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          color: red,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }),
+
+            if (optionControllers.length < 6)
+              TextButton.icon(
+                onPressed: addOption,
+                icon: const Icon(Icons.add_circle_outline),
+                label: const Text('Add another option'),
+                style: TextButton.styleFrom(
+                  foregroundColor: red,
+                ),
+              ),
+
+            const SizedBox(height: 18),
+
+            const Text(
+              'Category',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 9),
+
+            DropdownButtonFormField<String>(
+              value: category,
+              dropdownColor: panel,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: panel,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              items: categories.map((item) {
+                return DropdownMenuItem(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => category = value);
+                }
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              'Poll duration',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 9),
+
+            DropdownButtonFormField<int>(
+              value: expiryDays,
+              dropdownColor: panel,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: panel,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 1,
+                  child: Text('1 day'),
+                ),
+                DropdownMenuItem(
+                  value: 3,
+                  child: Text('3 days'),
+                ),
+                DropdownMenuItem(
+                  value: 7,
+                  child: Text('7 days'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => expiryDays = value);
+                }
+              },
+            ),
+
+            const SizedBox(height: 28),
+
+            SizedBox(
+              height: 54,
+              child: ElevatedButton(
+                onPressed: publishing ? null : publishPoll,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: red,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.red.shade900,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: publishing
+                    ? const CircularProgressIndicator(
+                        color: Colors.white,
+                      )
+                    : const Text(
+                        'Publish Poll',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
