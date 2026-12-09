@@ -3005,17 +3005,15 @@ class _PostAction extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(color: incoMuted, fontSize: 12),
-        ),
-                ),
-              ],
-            ),
+          style: const TextStyle(
+            color: incoMuted,
+            fontSize: 12,
           ),
-        );
-      }),
-    ),
-  ),
-),
+        ),
+      ],
+    );
+  }
+}
         
 class SimplePage extends StatelessWidget {
   final String title;
@@ -3052,15 +3050,12 @@ class SimplePage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: incoMuted),
             ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
-    ),
-  ),
-),
+          ],
+        ),
+      ),
+    );
+  }
+}
           
         
 class DailyPage extends StatefulWidget {
@@ -3499,20 +3494,18 @@ class ProfilePage extends StatelessWidget {
           },
           icon: const Icon(Icons.logout),
           label: const Text('Log out'),
-          style: FilledButton.styleFrom(
+                    style: FilledButton.styleFrom(
             backgroundColor: incoBlue,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.all(15),
           ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
-    ),
-  ),
-),
+        ),
+      ],
+    );
+  }
+}
+            
+            
         
    
 class IncoVideoFeedPage extends StatefulWidget {
@@ -3802,7 +3795,7 @@ Positioned(
 
 
                   
-                         ACTIONS
+                         // ACTIONS
                                 Positioned(
                                   right: 10,
                                   bottom: 105,
