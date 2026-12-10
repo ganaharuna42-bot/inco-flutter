@@ -903,134 +903,153 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget conversationTile(
-    Map<String, dynamic> conversation,
-  ) {
-    final profile =
-        conversation['profile'] as Map<String, dynamic>;
+  
+Widget conversationTile(
+  Map<String, dynamic> conversation,
+) {
+  final profile =
+      conversation['profile'] as Map<String, dynamic>;
 
-    final message =
-        conversation['message'] as Map<String, dynamic>;
+  final message =
+      conversation['message'] as Map<String, dynamic>;
 
-    final name =
-        (profile['display_name'] ?? 'INCO member').toString();
+  final name =
+      (profile['display_name'] ?? 'INCO member').toString();
 
-    final username =
-        (profile['username'] ?? '').toString();
+  final username =
+      (profile['username'] ?? '').toString();
 
-    final content =
-        (message['content'] ?? '').toString();
+  final content =
+      (message['content'] ?? '').toString();
 
-    final unread = conversation['unread'] as int;
+  final unread = conversation['unread'] as int;
 
-    return InkWell(
-      onTap: () => openConversation(conversation),
-      borderRadius: BorderRadius.circular(17),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 11),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: incoPanel,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: incoBorder),
-        ),
-        child: Row(
-          children: [
-            buildAvatar(profile),
-            const SizedBox(width: 13),
+  return Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF151515),
+      borderRadius: BorderRadius.circular(19),
+      border: Border.all(
+        color: unread > 0
+            ? const Color(0x55FF2633)
+            : const Color(0xFF303030),
+      ),
+    ),
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(19),
+      child: InkWell(
+        onTap: () => openConversation(conversation),
+        borderRadius: BorderRadius.circular(19),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              buildAvatar(profile),
+              const SizedBox(width: 13),
 
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: incoWhite,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  if (username.isNotEmpty)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      '@$username',
-                      style: const TextStyle(
-                        color: incoMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    content.isEmpty ? 'Message' : content,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: unread > 0
-                          ? incoWhite
-                          : incoMuted,
-                      fontSize: 13,
-                      fontWeight: unread > 0
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatTime(message['created_at']),
-                  style: const TextStyle(
-                    color: incoMuted,
-                    fontSize: 10,
-                  ),
-                ),
-
-                const SizedBox(height: 9),
-
-                if (unread > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: incoBlue,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      unread > 99 ? '99+' : '$unread',
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  )
-                else
-                  const Icon(
-                    Icons.chevron_right,
-                    color: incoMuted,
-                    size: 20,
+
+                    if (username.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          '@$username',
+                          style: const TextStyle(
+                            color: Color(0xFF999999),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+
+                    const SizedBox(height: 7),
+
+                    Text(
+                      content.isEmpty ? 'Message' : content,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: unread > 0
+                            ? Colors.white
+                            : const Color(0xFF999999),
+                        fontSize: 12,
+                        fontWeight: unread > 0
+                            ? FontWeight.w700
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatTime(message['created_at']),
+                    style: const TextStyle(
+                      color: Color(0xFF888888),
+                      fontSize: 10,
+                    ),
                   ),
-              ],
-            ),
-          ],
+
+                  const SizedBox(height: 10),
+
+                  if (unread > 0)
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 23,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF2633),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        unread > 99 ? '99+' : '$unread',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: Color(0xFF777777),
+                      size: 14,
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
+    
   @override
   Widget build(BuildContext context) {
     final filtered = conversations.where((conversation) {
@@ -1057,113 +1076,155 @@ class _MessagesPageState extends State<MessagesPage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(17, 15, 17, 25),
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 43,
-                    height: 43,
-                    decoration: BoxDecoration(
-                      color: incoBlue,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.shield_rounded,
-                      color: Colors.white,
-                      size: 26,
-                    ),
-                  ),
+              
+Row(
+  children: [
+    Container(
+      width: 50,
+      height: 50,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFFF2633),
+            Color(0xFFB50016),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFF2633).withOpacity(0.25),
+            blurRadius: 14,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: const Icon(
+        Icons.shield_rounded,
+        color: Colors.white,
+        size: 30,
+      ),
+    ),
 
-                  const SizedBox(width: 11),
+    const SizedBox(width: 13),
 
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'INCO CHAT',
-                          style: TextStyle(
-                            color: incoWhite,
-                            fontSize: 21,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Connect with your community',
-                          style: TextStyle(
-                            color: incoMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    const Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'INCO MESSAGES',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+            ),
+          ),
+          SizedBox(height: 5),
+          Text(
+            'Your world. Your conversations.',
+            style: TextStyle(
+              color: Color(0xFFAAAAAA),
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    ),
 
-                  IconButton(
-                    onPressed: loadConversations,
-                    icon: const Icon(
-                      Icons.refresh_rounded,
-                      color: incoWhite,
-                    ),
-                  ),
-                ],
-              ),
+    IconButton(
+      onPressed: loadConversations,
+      style: IconButton.styleFrom(
+        backgroundColor: const Color(0xFF191919),
+      ),
+      icon: const Icon(
+        Icons.refresh_rounded,
+        color: Colors.white,
+      ),
+    ),
+  ],
+),
+              
+              const SizedBox(height: 23),
 
               const SizedBox(height: 23),
 
               SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: findPeople,
-                  icon: const Icon(Icons.person_add_alt_1),
-                  label: const Text('New message'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: incoBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-
+  width: double.infinity,
+  height: 52,
+  child: FilledButton.icon(
+    onPressed: findPeople,
+    style: FilledButton.styleFrom(
+      backgroundColor: const Color(0xFFFF2633),
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      elevation: 0,
+    ),
+    icon: const Icon(Icons.edit_square, size: 20),
+    label: const Text(
+      'New message',
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  ),
+),
+             
+                 
+                                 
               const SizedBox(height: 20),
 
               TextField(
-                controller: searchController,
-                onChanged: (value) {
-                  setState(() => searchText = value);
-                },
-                style: const TextStyle(color: incoWhite),
-                decoration: InputDecoration(
-                  hintText: 'Search conversations...',
-                  hintStyle: const TextStyle(color: incoMuted),
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: incoMuted,
-                  ),
-                  filled: true,
-                  fillColor: incoPanel,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                    borderSide: BorderSide(color: incoBorder),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                    borderSide: BorderSide(color: incoBorder),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                    borderSide: const BorderSide(color: incoBlue),
-                  ),
-                ),
-              ),
-
+  controller: searchController,
+  onChanged: (value) {
+    setState(() => searchText = value);
+  },
+  style: const TextStyle(
+    color: Colors.white,
+    fontSize: 14,
+  ),
+  decoration: InputDecoration(
+    hintText: 'Search conversations...',
+    hintStyle: const TextStyle(
+      color: Color(0xFF888888),
+      fontSize: 13,
+    ),
+    prefixIcon: const Icon(
+      Icons.search_rounded,
+      color: Color(0xFFFF2633),
+      size: 23,
+    ),
+    filled: true,
+    fillColor: const Color(0xFF151515),
+    contentPadding: const EdgeInsets.symmetric(
+      vertical: 17,
+    ),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(
+        color: Color(0xFF303030),
+      ),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(
+        color: Color(0xFF303030),
+      ),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(
+        color: Color(0xFFFF2633),
+        width: 1.5,
+      ),
+    ),
+  ),
+),
+                                                                                                        
+                  
               const SizedBox(height: 24),
 
               const Text(
@@ -1472,6 +1533,71 @@ class _IncoChatPageState extends State<IncoChatPage> {
     }
   }
 
+Future<void> deleteMessage(
+  Map<String, dynamic> message,
+) async {
+  if (message['sender_id'] != widget.user.id) return;
+
+  final confirm = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: incoPanel,
+      title: const Text(
+        'Delete message?',
+        style: TextStyle(color: Colors.white),
+      ),
+      content: const Text(
+        'This message will be deleted from the conversation.',
+        style: TextStyle(color: incoMuted),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.pop(dialogContext, true),
+          child: const Text(
+            'Delete',
+            style: TextStyle(color: Color(0xFFFF2633)),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  if (confirm != true || !mounted) return;
+
+  try {
+    await supabase
+        .from('messages')
+        .delete()
+        .eq('id', message['id'])
+        .eq('sender_id', widget.user.id);
+
+    await loadMessages();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Message deleted successfully.'),
+      ),
+    );
+  } catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not delete message. Check permissions.'),
+      ),
+    );
+  }
+}
+
+
   @override
   Widget build(BuildContext context) {
     final name =
@@ -1534,72 +1660,68 @@ class _IncoChatPageState extends State<IncoChatPage> {
                           final mine =
                               message['sender_id'] == widget.user.id;
 
-                          return Align(
-                            alignment: mine
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: Container(
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.of(context).size.width * 0.78,
-                              ),
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                                vertical: 11,
-                              ),
-                              decoration: BoxDecoration(
-                                color: mine ? incoBlue : incoPanel,
-                                borderRadius: BorderRadius.circular(16),
-                                border: mine
-                                    ? null
-                                    : Border.all(color: incoBorder),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-  Text(
-    message['content'].toString(),
-    style: const TextStyle(
-      color: Colors.white,
-      fontSize: 15,
-    ),
-  ),
-
-  const SizedBox(height: 5),
-
-  Text(
-    DateTime.parse(
-      message['created_at'].toString(),
-    ).toLocal().toString().substring(11, 16),
-    style: const TextStyle(
-      color: Colors.white70,
-      fontSize: 10,
-    ),
-  ),
-                                  
-                                    
- 
-  
-                           
-                                  if (mine) ...[
-                                    const SizedBox(height: 4),
-                                    Icon(
-                                      message['read_at'] != null
-                                          ? Icons.done_all
-                                          : Icons.done,
-                                      size: 15,
-                                      color: Colors.white70,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+         
+return GestureDetector(
+  onLongPress: mine
+      ? () => deleteMessage(message)
+      : null,
+  child: Align(
+    alignment: mine
+        ? Alignment.centerRight
+        : Alignment.centerLeft,
+    child: Container(
+      constraints: BoxConstraints(
+        maxWidth:
+            MediaQuery.of(context).size.width * 0.78,
+      ),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 15,
+        vertical: 11,
+      ),
+      decoration: BoxDecoration(
+        color: mine ? incoBlue : incoPanel,
+        borderRadius: BorderRadius.circular(16),
+        border: mine
+            ? null
+            : Border.all(color: incoBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            message['content'].toString(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+            ),
           ),
-          SafeArea(
+          const SizedBox(height: 5),
+          Text(
+            DateTime.parse(
+              message['created_at'].toString(),
+            ).toLocal().toString().substring(11, 16),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 10,
+            ),
+          ),
+          if (mine) ...[
+            const SizedBox(height: 4),
+            Icon(
+              message['read_at'] != null
+                  ? Icons.done_all
+                  : Icons.done,
+              size: 15,
+              color: Colors.white70,
+            ),
+          ],
+        ],
+      ),
+    ),
+  ),
+);
+                                                                                              SafeArea(
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
