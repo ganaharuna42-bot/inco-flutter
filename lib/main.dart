@@ -1598,6 +1598,7 @@ Future<void> deleteMessage(
 }
 
 
+  
   @override
   Widget build(BuildContext context) {
     final name =
@@ -1608,7 +1609,7 @@ Future<void> deleteMessage(
       appBar: AppBar(
         title: Row(
           children: [
-                        CircleAvatar(
+            CircleAvatar(
               radius: 20,
               backgroundColor: incoBlue,
               backgroundImage:
@@ -1620,10 +1621,6 @@ Future<void> deleteMessage(
                   : null,
             ),
             const SizedBox(width: 10),
-  
- 
-    
-          
             Expanded(
               child: Text(
                 name,
@@ -1643,7 +1640,9 @@ Future<void> deleteMessage(
         children: [
           Expanded(
             child: loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: CircularProgressIndicator(),
+                  )
                 : messages.isEmpty
                     ? const Center(
                         child: Text(
@@ -1660,68 +1659,77 @@ Future<void> deleteMessage(
                           final mine =
                               message['sender_id'] == widget.user.id;
 
-         
-return GestureDetector(
-  onLongPress: mine
-      ? () => deleteMessage(message)
-      : null,
-  child: Align(
-    alignment: mine
-        ? Alignment.centerRight
-        : Alignment.centerLeft,
-    child: Container(
-      constraints: BoxConstraints(
-        maxWidth:
-            MediaQuery.of(context).size.width * 0.78,
-      ),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 15,
-        vertical: 11,
-      ),
-      decoration: BoxDecoration(
-        color: mine ? incoBlue : incoPanel,
-        borderRadius: BorderRadius.circular(16),
-        border: mine
-            ? null
-            : Border.all(color: incoBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            message['content'].toString(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-            ),
+                          return GestureDetector(
+                            onLongPress: mine
+                                ? () => deleteMessage(message)
+                                : null,
+                            child: Align(
+                              alignment: mine
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: Container(
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      MediaQuery.of(context).size.width *
+                                          0.78,
+                                ),
+                                margin:
+                                    const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 11,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: mine ? incoBlue : incoPanel,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: mine
+                                      ? null
+                                      : Border.all(color: incoBorder),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      message['content'].toString(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      DateTime.parse(
+                                        message['created_at'].toString(),
+                                      )
+                                          .toLocal()
+                                          .toString()
+                                          .substring(11, 16),
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 10,
+                                      ),
+                                    ),
+                                    if (mine) ...[
+                                      const SizedBox(height: 4),
+                                      Icon(
+                                        message['read_at'] != null
+                                            ? Icons.done_all
+                                            : Icons.done,
+                                        size: 15,
+                                        color: Colors.white70,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
           ),
-          const SizedBox(height: 5),
-          Text(
-            DateTime.parse(
-              message['created_at'].toString(),
-            ).toLocal().toString().substring(11, 16),
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-            ),
-          ),
-          if (mine) ...[
-            const SizedBox(height: 4),
-            Icon(
-              message['read_at'] != null
-                  ? Icons.done_all
-                  : Icons.done,
-              size: 15,
-              color: Colors.white70,
-            ),
-          ],
-        ],
-      ),
-    ),
-  ),
-);
-                                                                                              SafeArea(
+
+          SafeArea(
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
@@ -1738,12 +1746,14 @@ return GestureDetector(
                       controller: messageController,
                       minLines: 1,
                       maxLines: 5,
-                      textCapitalization: TextCapitalization.sentences,
+                      textCapitalization:
+                          TextCapitalization.sentences,
                       decoration: InputDecoration(
                         hintText: 'Write a message...',
                         filled: true,
                         fillColor: incoBg,
-                        contentPadding: const EdgeInsets.symmetric(
+                        contentPadding:
+                            const EdgeInsets.symmetric(
                           horizontal: 15,
                           vertical: 12,
                         ),
@@ -1779,9 +1789,8 @@ return GestureDetector(
         ],
       ),
     );
-  }
-}
-
+  }   
+                       
 class CreatePostSheet extends StatefulWidget {
   final User user;
 
