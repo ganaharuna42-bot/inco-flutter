@@ -1766,21 +1766,26 @@ Future<void> deleteMessage(
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: sending ? null : sendMessage,
-                    icon: sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const 
-Icon(Icons.send),
-style: IconButton.styleFrom(
-  backgroundColor: incoBlue,
+                  
+IconButton.filled(
+  onPressed: sending ? null : sendMessage,
+  icon: sending
+      ? const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+      : const Icon(Icons.send),
+  style: IconButton.styleFrom(
+    backgroundColor: incoBlue,
+  ),
+),
+],
+),
+),
 ),
 );
 }
@@ -1796,8 +1801,8 @@ class CreatePostSheet extends StatefulWidget {
 
   @override
   State<CreatePostSheet> createState() => _CreatePostSheetState();
-}
-          
+}                  
+                                                               
 class _CreatePostSheetState extends State<CreatePostSheet> {
   final contentController = TextEditingController();
   final overlayController = TextEditingController();
@@ -4440,14 +4445,8 @@ Positioned(
                                 ),
                               ],
                             );
-                          },
-                        ),
-                      ],
-                    ),
-    );
-  }
-}
-
+                          }                                            ),
+                      ],    
 
 class _VideoFeedAction extends StatelessWidget {
   final IconData icon;
