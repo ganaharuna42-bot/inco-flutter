@@ -3143,7 +3143,10 @@ bool loadingCommunityPolls = false;
           .maybeSingle();
 
       if (result == null) {
-        setState(() {
+  if (!mounted) return;
+
+  setState(() {
+ 
           question = null;
           options = [];
           loading = false;
@@ -3297,7 +3300,7 @@ Future<void> submitCommunityVote(
   try {
     final existingVote = await supabase
         .from('community_poll_votes')
-        .select('id')
+        ..select('poll_id')
         .eq('poll_id', pollId)
         .eq('user_id', widget.user.id)
         .maybeSingle();
@@ -3377,14 +3380,11 @@ Future<void> submitCommunityVote(
                       ),
                     ),
                   )
-                : question == null
-                    ? const Center(
-                        child: Text(
-                          'No Daily question available yet.',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      )
-                    : RefreshIndicator(
+                : RefreshIndicator(
+              
+                       
+                        
+                
                         color: const Color(0xFFFF2633),
                         onRefresh: loadDaily,
                         child: ListView(
@@ -3453,45 +3453,50 @@ SizedBox(
 const SizedBox(height: 25),
      
 
-Container(
-  padding: const EdgeInsets.all(20),
-  decoration: BoxDecoration(
-    color: const Color(0xFF151515),
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(
-      color: const Color(0xFF303030),
+
+if (question != null) ...[
+  Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: const Color(0xFF151515),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: const Color(0xFF303030),
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'QUESTION OF THE DAY',
+          style: TextStyle(
+            color: Color(0xFFFF5962),
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          question!['question'].toString(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          question!['category'].toString(),
+          style: const TextStyle(
+            color: Colors.white54,
+          ),
+        ),
+      ],
     ),
   ),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text(
-        'QUESTION OF THE DAY',
-        style: TextStyle(
-          color: Color(0xFFFF5962),
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      const SizedBox(height: 18),
-      Text(
-        question!['question'].toString(),
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text(
-        question!['category'].toString(),
-        style: const TextStyle(
-          color: Colors.white54,
-        ),
-      ),
-    ],
-  ),
-),
+  const SizedBox(height: 22),
+],
+
 
 const SizedBox(height: 22),
 
@@ -3572,48 +3577,63 @@ final selectedOptionId = hasVoted
             ),
           ],
           const SizedBox(height: 14),
-          return GestureDetector(
-  onTap: hasVoted
-      ? null
-      : () => submitCommunityVote(pollId, optionId),
-  child: Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xFF222222),
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(
-        color: selectedOptionId == optionId
-            ? const Color(0xFFFF2633)
-            : const Color(0xFF303030),
-      ),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            option['option_text'].toString(),
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
-        if (hasVoted)
-          Text(
-            '$percentage%',
-            style: const TextStyle(
-              color: Color(0xFFFF5962),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        if (selectedOptionId == optionId)
-          const Icon(
-            Icons.check_circle,
-            color: Color(0xFFFF2633),
-          ),
-      ],
-    ),
-  ),
-);
-            
+          
+          ...pollOptions.map((option) {
+            final optionId = option['id'].toString();
+
+            final count = pollVotes
+                .where((vote) =>
+                    vote['option_id'].toString() == optionId)
+                .length;
+
+            final percentage = total == 0
+                ? 0
+                : (count * 100 / total).round();
+
+            return GestureDetector(
+              onTap: hasVoted
+                  ? null
+                  : () => submitCommunityVote(pollId, optionId),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF222222),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: selectedOptionId == optionId
+                        ? const Color(0xFFFF2633)
+                        : const Color(0xFF303030),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        option['option_text'].toString(),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    if (hasVoted)
+                      Text(
+                        '$percentage%',
+                        style: const TextStyle(
+                          color: Color(0xFFFF5962),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    if (selectedOptionId == optionId)
+                      const Icon(
+                        Icons.check_circle,
+                        color: Color(0xFFFF2633),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }),
+
+           
           Text(
             '$total votes',
             style: const TextStyle(
@@ -3626,138 +3646,136 @@ final selectedOptionId = hasVoted
     );
   }),
    
-                                                                                                                                                                                                                   Text(
-                              myVote == null
-                                  ? 'Choose your answer'
-                                  : '🌍 Global results',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                                                                                                                                                                                                                   
+if (question != null) ...[
+  Text(
+    myVote == null
+        ? 'Choose your answer'
+        : '🌍 Global results',
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 18,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
 
-                            const SizedBox(height: 14),
+  const SizedBox(height: 14),
 
-                            ...options.map((option) {
-                              final id = option['id'].toString();
-                              final count = voteCounts[id] ?? 0;
-                              final percentage = totalVotes == 0
-                                  ? 0
-                                  : (count * 100 / totalVotes).round();
+  ...options.map((option) {
+    final id = option['id'].toString();
+    final count = voteCounts[id] ?? 0;
+    final percentage = totalVotes == 0
+        ? 0
+        : (count * 100 / totalVotes).round();
 
-                              final selected = myVote == id;
+    final selected = myVote == id;
 
-                              return GestureDetector(
-                                onTap: myVote == null && !submitting
-                                    ? () => submitVote(id)
-                                    : null,
-                                child: Container(
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF151515),
-                                    borderRadius: BorderRadius.circular(15),
-                                    border: Border.all(
-                                      color: selected
-                                          ? const Color(0xFFFF2633)
-                                          : const Color(0xFF303030),
-                                      width: selected ? 2 : 1,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              option['option_text']
-                                                  .toString(),
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                          if (selected)
-                                            const Icon(
-                                              Icons.check_circle,
-                                              color: Color(0xFFFF2633),
-                                            ),
-                                          if (myVote != null)
-                                            Text(
-                                              '$percentage%',
-                                              style: const TextStyle(
-                                                color: Color(0xFFFF5962),
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
+    return GestureDetector(
+      onTap: myVote == null && !submitting
+          ? () => submitVote(id)
+          : null,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF151515),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+            color: selected
+                ? const Color(0xFFFF2633)
+                : const Color(0xFF303030),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    option['option_text'].toString(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (selected)
+                  const Icon(
+                    Icons.check_circle,
+                    color: Color(0xFFFF2633),
+                  ),
+                if (myVote != null)
+                  Text(
+                    '$percentage%',
+                    style: const TextStyle(
+                      color: Color(0xFFFF5962),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+              ],
+            ),
+            if (myVote != null) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LinearProgressIndicator(
+                  value: totalVotes == 0
+                      ? 0
+                      : count / totalVotes,
+                  minHeight: 8,
+                  backgroundColor: const Color(0xFF303030),
+                  color: const Color(0xFFFF2633),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$count votes',
+                style: const TextStyle(
+                  color: Colors.white54,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }),
 
-                                      if (myVote != null) ...[
-                                        const SizedBox(height: 12),
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          child: LinearProgressIndicator(
-                                            value: totalVotes == 0
-                                                ? 0
-                                                : count / totalVotes,
-                                            minHeight: 8,
-                                            backgroundColor:
-                                                const Color(0xFF303030),
-                                            color: const Color(0xFFFF2633),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '$count votes',
-                                          style: const TextStyle(
-                                            color: Colors.white54,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }),
+  if (submitting)
+    const Center(
+      child: CircularProgressIndicator(
+        color: Color(0xFFFF2633),
+      ),
+    ),
 
-                            if (submitting)
-                              const Center(
-                                child: CircularProgressIndicator(
-                                  color: Color(0xFFFF2633),
-                                ),
-                              ),
+  if (myVote != null) ...[
+    const SizedBox(height: 12),
+    Text(
+      'You have voted. Total votes: $totalVotes',
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        color: Colors.white60,
+      ),
+    ),
+  ] else ...[
+    const SizedBox(height: 8),
+    const Text(
+      'You can vote once for each daily question.',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: Colors.white54,
+        fontSize: 12,
+      ),
+    ),
+  ],
+],
 
-                            if (myVote != null) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                'You have voted. Total votes: $totalVotes',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white60,
-                                ),
-                              ),
-                            ] else ...[
-                              const SizedBox(height: 8),
-                              const Text(
-                                'You can vote once for each daily question.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                           
+                                  
       ),
     );
   }
