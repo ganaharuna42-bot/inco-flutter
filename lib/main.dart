@@ -3298,12 +3298,14 @@ Future<void> submitCommunityVote(
   String optionId,
 ) async {
   try {
-    final existingVote = await supabase
-        .from('community_poll_votes')
-        ..select('poll_id')
-        .eq('poll_id', pollId)
-        .eq('user_id', widget.user.id)
-        .maybeSingle();
+   final existingVote = await supabase
+    .from('community_poll_votes')
+    .select('poll_id')
+    .eq('poll_id', pollId)
+    .eq('user_id', widget.user.id)
+    .maybeSingle();
+       
+ 
 
     if (existingVote != null) {
       if (!mounted) return;
