@@ -1780,19 +1780,13 @@ Future<void> deleteMessage(
                         : const Icon(Icons.send),
                     style: IconButton.styleFrom(
                       backgroundColor: incoBlue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+                          ),
     );
-  }   
-                       
+  }
+}
+
 class CreatePostSheet extends StatefulWidget {
-  final User user;
+                                           final User user;
 
   const CreatePostSheet({super.key, required this.user});
 
