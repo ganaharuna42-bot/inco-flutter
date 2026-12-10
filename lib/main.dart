@@ -3295,6 +3295,24 @@ Future<void> submitCommunityVote(
   String optionId,
 ) async {
   try {
+    final existingVote = await supabase
+        .from('community_poll_votes')
+        .select('id')
+        .eq('poll_id', pollId)
+        .eq('user_id', widget.user.id)
+        .maybeSingle();
+
+    if (existingVote != null) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('You have already voted in this poll.'),
+        ),
+      );
+      return;
+    }
+
     await supabase.from('community_poll_votes').insert({
       'poll_id': pollId,
       'option_id': optionId,
@@ -3315,13 +3333,12 @@ Future<void> submitCommunityVote(
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'You may have already voted. Please try again.',
-        ),
+        content: Text('Could not submit your vote. Please try again.'),
       ),
     );
   }
 }
+
 
   @override
   Widget build(BuildContext context) {
@@ -3511,7 +3528,6 @@ final hasVoted = myPollVote.isNotEmpty;
 final selectedOptionId = hasVoted
     ? myPollVote.first['option_id'].toString()
     : null;
-        );
     final pollId = poll['id'].toString();
 
     final total = pollVotes.length;
@@ -3556,41 +3572,48 @@ final selectedOptionId = hasVoted
             ),
           ],
           const SizedBox(height: 14),
-          ...pollOptions.map((option) {
-            final optionId = option['id'].toString();
-            final count = pollVotes
-                .where((vote) =>
-                    vote['option_id'].toString() == optionId)
-                .length;
-            final percentage = total == 0
-                ? 0
-                : (count * 100 / total).round();
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF222222),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      option['option_text'].toString(),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
-                  Text(
-                    '$percentage%',
-                    style: const TextStyle(
-                      color: Color(0xFFFF5962),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
+          return GestureDetector(
+  onTap: hasVoted
+      ? null
+      : () => submitCommunityVote(pollId, optionId),
+  child: Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF222222),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(
+        color: selectedOptionId == optionId
+            ? const Color(0xFFFF2633)
+            : const Color(0xFF303030),
+      ),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            option['option_text'].toString(),
+            style: const TextStyle(color: Colors.white),
+          ),
+        ),
+        if (hasVoted)
+          Text(
+            '$percentage%',
+            style: const TextStyle(
+              color: Color(0xFFFF5962),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        if (selectedOptionId == optionId)
+          const Icon(
+            Icons.check_circle,
+            color: Color(0xFFFF2633),
+          ),
+      ],
+    ),
+  ),
+);
+            
           Text(
             '$total votes',
             style: const TextStyle(
