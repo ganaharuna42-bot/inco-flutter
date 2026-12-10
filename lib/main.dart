@@ -3902,17 +3902,13 @@ if (question != null) ...[
       style: TextStyle(
         color: Colors.white54,
         fontSize: 12,
-      ),
-    ),
-  ],
-],
-
-                           
-                                  
+                ),
+        ),
       ),
     );
   }
 }
+                                                              
 class ProfilePage extends StatelessWidget {
   final User user;
   final Future<void> Function() onSignOut;
