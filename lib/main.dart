@@ -1777,23 +1777,27 @@ Future<void> deleteMessage(
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.send),
-                    style: IconButton.styleFrom(
-                      backgroundColor: incoBlue,
-                          ),
-    );
-  }
+                        : const 
+Icon(Icons.send),
+style: IconButton.styleFrom(
+  backgroundColor: incoBlue,
+),
+);
+}
 }
 
 class CreatePostSheet extends StatefulWidget {
-                                           final User user;
+  final User user;
 
-  const CreatePostSheet({super.key, required this.user});
+  const CreatePostSheet({
+    super.key,
+    required this.user,
+  });
 
   @override
   State<CreatePostSheet> createState() => _CreatePostSheetState();
 }
-
+          
 class _CreatePostSheetState extends State<CreatePostSheet> {
   final contentController = TextEditingController();
   final overlayController = TextEditingController();
