@@ -2800,6 +2800,7 @@ Widget build(BuildContext context) {
     );
   }
 } 
+
 class IncoVideoPlayer extends StatefulWidget {
   final String url;
   final String overlayText;
@@ -2807,7 +2808,7 @@ class IncoVideoPlayer extends StatefulWidget {
   final String colorHex;
   final double fontSize;
   final String caption;
-final bool fullScreen;
+  final bool fullScreen;
   final bool isActive;
 
   const IncoVideoPlayer({
@@ -2823,7 +2824,8 @@ final bool fullScreen;
   });
 
   @override
-  State<IncoVideoPlayer> createState() => _IncoVideoPlayerState();
+  State<IncoVideoPlayer> createState() =>
+      _IncoVideoPlayerState();
 }
 
 class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
@@ -2892,63 +2894,68 @@ class _IncoVideoPlayerState extends State<IncoVideoPlayer> {
     }
   }
 
-Widget _buildVideoContent() {
-  return Stack(
-    fit: StackFit.expand,
-    children: [
-      FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: _controller.value.size.width,
-          height: _controller.value.size.height,
-          child: VideoPlayer(_controller),
+  Widget _buildVideoContent() {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: _controller.value.size.width,
+            height: _controller.value.size.height,
+            child: VideoPlayer(_controller),
+          ),
         ),
-      ),
-      Align(
-        alignment: _alignment,
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Text(
-            widget.overlayText,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: _overlayColor,
-              fontSize: widget.fontSize,
-              fontWeight: FontWeight.bold,
-              shadows: const [
-                Shadow(color: Colors.black, blurRadius: 5),
-              ],
+        Align(
+          alignment: _alignment,
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Text(
+              widget.overlayText,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _overlayColor,
+                fontSize: widget.fontSize,
+                fontWeight: FontWeight.bold,
+                shadows: const [
+                  Shadow(
+                    color: Colors.black,
+                    blurRadius: 5,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-      const Positioned(
-        top: 12,
-        left: 12,
-        child: Text(
-          '🛡️ INCO',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+        const Positioned(
+          top: 12,
+          left: 12,
+          child: Text(
+            '🛡️ INCO',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-      ),
-    ],
-  );
-}
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-     borderRadius: BorderRadius.circular(
-  widget.fullScreen ? 0 : 12,
-),
+      borderRadius: BorderRadius.circular(
+        widget.fullScreen ? 0 : 12,
+      ),
       child: Container(
         width: double.infinity,
         color: Colors.black,
         child: FutureBuilder<void>(
           future: _initializeFuture,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.connectionState ==
+                ConnectionState.waiting) {
               return const SizedBox(
                 height: 250,
                 child: Center(
@@ -2965,43 +2972,37 @@ Widget _buildVideoContent() {
                   child: Text(
                     'Video could not be loaded.',
                     style: TextStyle(color: Colors.white),
-                 
-               
-             ),
+                  ),
                 ),
-              ],
-            ),
-          ),
-        );
-      }),
-    ),
-  ),
-),                             
+              );
+            }
 
-return GestureDetector(
-  onTap: () {
-    if (_controller.value.isPlaying) {
-      _controller.pause();
-    } else {
-      _controller.play();
-    }
-    setState(() {});
-  },
-  child: widget.fullScreen
-      ? SizedBox.expand(
-          child: _buildVideoContent(),
-        )
-      : AspectRatio(
-          aspectRatio: _controller.value.aspectRatio,
-          child: _buildVideoContent(),
-        ),
-);
+            return GestureDetector(
+              onTap: () {
+                if (_controller.value.isPlaying) {
+                  _controller.pause();
+                } else {
+                  _controller.play();
+                }
+                setState(() {});
+              },
+              child: widget.fullScreen
+                  ? SizedBox.expand(
+                      child: _buildVideoContent(),
+                    )
+                  : AspectRatio(
+                      aspectRatio:
+                          _controller.value.aspectRatio,
+                      child: _buildVideoContent(),
+                    ),
+            );
           },
         ),
       ),
     );
   }
-}                    
+}
+                  
 class IncoLocalVideoPreview extends StatefulWidget {
   final String path;
   final String overlayText;
