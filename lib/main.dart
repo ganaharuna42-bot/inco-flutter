@@ -4001,6 +4001,7 @@ class IncoVideoFeedPage extends StatefulWidget {
 
 class _IncoVideoFeedPageState
     extends State<IncoVideoFeedPage> {
+  final supabase = Supabase.instance.client;
   bool savingVideo = false;
   bool loading = true;
   String? errorMessage;
