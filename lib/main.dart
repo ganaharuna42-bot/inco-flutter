@@ -3786,8 +3786,7 @@ final selectedOptionId = hasVoted
     );
   }),
    
-                                                                                                                                                                                                                   
-if (question != null) ...[
+ if (question != null) ...[
   Text(
     myVote == null
         ? 'Choose your answer'
@@ -3897,9 +3896,7 @@ if (question != null) ...[
     Text(
       'You have voted. Total votes: $totalVotes',
       textAlign: TextAlign.center,
-      style: const TextStyle(
-        color: Colors.white60,
-      ),
+      style: const TextStyle(color: Colors.white60),
     ),
   ] else ...[
     const SizedBox(height: 8),
@@ -3909,13 +3906,20 @@ if (question != null) ...[
       style: TextStyle(
         color: Colors.white54,
         fontSize: 12,
-                ),
-        ),
       ),
-    );
-  }
+    ),
+  ],
+],
+                        ],
+                      ),
+                    ),
+      ),
+    ),
+  );
 }
-                                                              
+}                                                                                                                                                                                                                  
+  
+                                                                     
 class ProfilePage extends StatelessWidget {
   final User user;
   final Future<void> Function() onSignOut;
@@ -4392,7 +4396,7 @@ Positioned(
                                         ),
                                       ),
                                       const SizedBox(height: 22),
-                                      _VideoFeedAction(
+                                                                            _VideoFeedAction(
                                         icon: Icons.card_giftcard,
                                         label: 'Gift',
                                         onTap: () {
@@ -4401,20 +4405,17 @@ Positioned(
                                             const SnackBar(
                                               content: Text(
                                                 'INCO Gifts are coming next.',
-                                         
-  
-),
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
-    ),
-  ),
-),
-                                                                                                                                                                                                                                                           
-                                // CREATOR AND CAPTION
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                  
+                                                                                                                                                                                                                                                                                              
+                                                                // CREATOR AND CAPTION
                                 Positioned(
                                   left: 16,
                                   right: 75,
@@ -4427,8 +4428,7 @@ Positioned(
                                         'INCO creator',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontWeight:
-                                              FontWeight.bold,
+                                          fontWeight: FontWeight.bold,
                                           fontSize: 16,
                                         ),
                                       ),
@@ -4437,8 +4437,7 @@ Positioned(
                                         Text(
                                           content,
                                           maxLines: 3,
-                                          overflow:
-                                              TextOverflow.ellipsis,
+                                          overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 14,
@@ -4450,9 +4449,14 @@ Positioned(
                                 ),
                               ],
                             );
-                          }                                            ),
-                      ],    
-
+                          },
+                        ),
+                      ],
+                    ),
+    );
+  }
+}
+                                                                                                                                          
 class _VideoFeedAction extends StatelessWidget {
   final IconData icon;
   final String label;
