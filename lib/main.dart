@@ -1769,28 +1769,30 @@ Future<void> deleteMessage(
                   ),
                   const SizedBox(width: 8),
                   
-IconButton.filled(
-  onPressed: sending ? null : sendMessage,
-  icon: sending
-      ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: Colors.white,
+                  IconButton.filled(
+                    onPressed: sending ? null : sendMessage,
+                    icon: sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.send),
+                    style: IconButton.styleFrom(
+                      backgroundColor: incoBlue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        )
-      : const Icon(Icons.send),
-  style: IconButton.styleFrom(
-    backgroundColor: incoBlue,
-  ),
-),
-],
-),
-),
-),
-);
-}
+        ],
+      ),
+    );
+  }
 }
 
 class CreatePostSheet extends StatefulWidget {
