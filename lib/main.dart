@@ -1278,15 +1278,18 @@ Row(
                     ],
                   ),
                 )
-              else
+                            else
                 ...filtered.map(conversationTile),
-                                    
+            ],
+          ),
         ),
       ),
     );
   }
 }
               
+                                           
+                    
 class FindIncoPeoplePage extends StatefulWidget {
   final User user;
 
