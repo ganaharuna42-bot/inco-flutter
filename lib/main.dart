@@ -687,7 +687,7 @@ if (selectedKey == 'inco_video') {
                   ),
                 ),
               );
-            }),
+            }
           ),
         ),
       ),
@@ -1280,8 +1280,7 @@ Row(
                 )
               else
                 ...filtered.map(conversationTile),
-                       ],
-          ),
+                                    
         ),
       ),
     );
@@ -2966,13 +2965,18 @@ Widget _buildVideoContent() {
                   child: Text(
                     'Video could not be loaded.',
                     style: TextStyle(color: Colors.white),
-                  ),
+                 
+               
+             ),
                 ),
-              );
-            }
-
-          
-
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),                             
 
 return GestureDetector(
   onTap: () {
@@ -3975,10 +3979,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 }
-            
-            
-        
-   
+                                   
 class IncoVideoFeedPage extends StatefulWidget {
   final User user;
   final VoidCallback onExitVideo;
@@ -4400,15 +4401,19 @@ Positioned(
                                             const SnackBar(
                                               content: Text(
                                                 'INCO Gifts are coming next.',
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
-
+                                         
+  
+),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ),
+  ),
+),
+                                                                                                                                                                                                                                                           
                                 // CREATOR AND CAPTION
                                 Positioned(
                                   left: 16,
